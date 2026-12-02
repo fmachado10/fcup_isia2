@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Treinos em bruto: modelos, monitor.csv e logs do TensorBoard (results/ vai para o git, runs/ não)
+runs/
+
+# Sistema operativo e editores
+.DS_Store
+.vscode/
+.idea/

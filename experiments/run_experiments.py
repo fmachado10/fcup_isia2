@@ -1,0 +1,90 @@
+"""Corre um grupo de treinos em paralelo, um processo por treino.
+
+Grupos:
+- tuning: afinação de hiperparâmetros do SAC no Hopper original (docs/hiperparametros.md);
+- variants: as quatro variantes do Hopper com os mesmos hiperparâmetros (configs/sac.toml).
+
+Os treinos já terminados (com model.zip) são saltados, por isso, se a execução for
+interrompida, basta voltar a correr o mesmo comando para continuar.
+
+Uso (na raiz do repositório):
+    python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --workers 6
+    python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
+"""
+
+import argparse
+import copy
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import torch
+
+from hopper_rl.envs import VARIANTS
+from hopper_rl.train import load_config, train
+
+BASE_CONFIG = Path("configs/sac.toml")
+RUNS_DIR = Path("runs")
+
+# Nome da configuração -> alterações à secção [model] de configs/sac.toml.
+# Muda-se um hiperparâmetro de cada vez em relação à base, para que cada diferença
+# nos resultados tenha uma só causa. A razão de cada valor está em docs/hiperparametros.md.
+TUNING = {
+    "base": {},
+    "lr_1e-4": {"learning_rate": 1e-4},
+    "lr_1e-3": {"learning_rate": 1e-3},
+    "gamma_0.98": {"gamma": 0.98},
+    "gamma_0.995": {"gamma": 0.995},
+    "net_64_64": {"policy_kwargs": {"net_arch": [64, 64]}},
+    "net_400_300": {"policy_kwargs": {"net_arch": [400, 300]}},
+}
+
+
+def build_jobs(group: str, seeds: list[int], timesteps: int) -> list[dict]:
+    """Lista os treinos do grupo, um por combinação de configuração (ou variante) e seed."""
+    base = load_config(BASE_CONFIG)
+    jobs = []
+    if group == "tuning":
+        for name, overrides in TUNING.items():
+            config = copy.deepcopy(base)
+            config["model"].update(overrides)
+            for seed in seeds:
+                jobs.append({"variant": "original", "seed": seed, "config": config,
+                             "out_dir": RUNS_DIR / "tuning" / name / f"s{seed}", "timesteps": timesteps})
+    else:
+        for variant in VARIANTS:
+            for seed in seeds:
+                jobs.append({"variant": variant, "seed": seed, "config": base,
+                             "out_dir": RUNS_DIR / "variants" / variant / f"s{seed}", "timesteps": timesteps})
+    return jobs
+
+
+def run_job(job: dict) -> Path:
+    """Corre um treino num processo à parte, com uma só thread (ver hopper_rl.train)."""
+    torch.set_num_threads(1)
+    train(job["variant"], job["seed"], job["config"], job["out_dir"], job["timesteps"], progress_bar=False)
+    return job["out_dir"]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Corre um grupo de treinos em paralelo.")
+    parser.add_argument("group", choices=["tuning", "variants"])
+    parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
+    parser.add_argument("--timesteps", type=int, default=300_000)
+    parser.add_argument("--workers", type=int, default=6)
+    args = parser.parse_args()
+
+    jobs = build_jobs(args.group, args.seeds, args.timesteps)
+    pending = [job for job in jobs if not (job["out_dir"] / "model.zip").exists()]
+    print(f"{len(pending)} treinos por fazer ({len(jobs) - len(pending)} já feitos), {args.workers} em paralelo")
+
+    start = time.time()
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        futures = [pool.submit(run_job, job) for job in pending]
+        for done, future in enumerate(as_completed(futures), start=1):
+            minutes = (time.time() - start) / 60
+            print(f"[{done}/{len(pending)}] {future.result()} ({minutes:.0f} min)", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,20 @@
+# O PyTorch instala-se antes, à parte, na versão só de CPU (ver README):
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+gymnasium[mujoco]==1.4.0
+mujoco==4.1.0
+stable_baselines3==2.9.2
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+scipy==1.18.1
+# Registo das curvas de treino e barra de progresso do SB3
+tensorboard==2.21.0
+tqdm==4.70.1
+rich==15.0.0
+# Tabelas em Markdown em experiments/analyse.py (DataFrame.to_markdown)
+tabulate==0.10.0
+pytest==9.2.0
+ruff==0.17.6
+# Instala o pacote hopper_rl a partir de src/; correr o pip na raiz do repositório.
+-e .

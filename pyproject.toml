@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hopper_rl"
+version = "0.1.0"
+description = "Variantes do Hopper-v5 (Gymnasium/MuJoCo) treinadas com Stable-Baselines3 (ISIA 2026/27, trabalho 2)"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "gymnasium[mujoco]",
+    "stable_baselines3",
+    "torch",
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "scipy",
+    "tensorboard",
+    "tqdm",
+    "rich",
+    "tabulate",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: treinos curtos com SB3 (alguns segundos); excluir com -m \"not slow\""]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
