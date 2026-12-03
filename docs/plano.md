@@ -59,8 +59,8 @@ observações com o wrapper `FrameStackObservation` do Gymnasium e ver quanto se
 
 **`weak_knee`.** Simula um motor avariado ou gasto. O agente não é informado: continua a pedir
 binários em [-1, 1], mas o joelho só aplica metade. Os 50 % foram escolhidos para ser uma
-limitação clara, sem tornar o salto impossível, e ainda temos de confirmar que o agente
-consegue andar com este valor. Hipótese: menor velocidade, com o agente a compensar com a anca e o tornozelo.
+limitação clara, sem tornar o salto impossível. Os treinos preliminares (secção 8) confirmam que o agente
+consegue avançar com este valor. Hipótese: menor velocidade, com o agente a compensar com a anca e o tornozelo.
 
 Os testes em `tests/test_wrappers.py` confirmam que cada wrapper muda só o que diz mudar, e
 `tests/test_envs.py` passa todas as variantes pelo verificador do Gymnasium (`check_env`).
@@ -102,6 +102,10 @@ as configurações; os treinos finais terão 1 milhão de passos.
 a configuração com maior `original_return` médio no fim do treino. Em caso de empate dentro
 dos intervalos de confiança, fica a base, ou a mais simples.
 
+**Resultado:** ficou a base, que teve o maior `original_return` (3149 ± 737) e a menor taxa
+de quedas (13 %). A tabela completa e a leitura de cada configuração estão em
+[hiperparametros.md](hiperparametros.md).
+
 ## 6. Avaliação
 
 - **Métricas comparáveis entre variantes.** A recompensa da `energy_penalty` é diferente da original, por isso não se pode comparar diretamente. Para cada episódio de avaliação registamos (`src/hopper_rl/evaluate.py`): a recompensa original do Hopper (`original_return`, reconstruída a partir de `info`), a distância percorrida, a velocidade média, a energia (soma dos binários ao quadrado), se caiu (`fell`) e a recompensa da própria variante (`return`).
@@ -117,17 +121,38 @@ Medido neste portátil (6 núcleos físicos e 12 lógicos, RTX 2060):
 
 - O SAC no Hopper faz cerca de 64 passos/s com 1 thread e 75 com 4. Como mais threads quase não aceleram, cada treino corre com 1 thread e correm 6 em paralelo (`experiments/run_experiments.py`). Em paralelo, cada treino desce para cerca de 41 passos/s, mas o total (cerca de 250 passos/s) é mais de 3 vezes o de um treino sozinho com 4 threads.
 - Não usamos a GPU. Com redes pequenas e lotes de 256 exemplos, o tempo vai sobretudo para a simulação e para passar dados entre CPU e GPU. Correr 6 treinos em CPU em paralelo rende mais do que 1 na GPU. Esta escolha não foi medida; parte do que é habitual com redes pequenas.
-- Um treino de 300 mil passos demora cerca de 2 horas. A afinação e as variantes preliminares (33 treinos) levam cerca de 12 horas. Os treinos finais (4 variantes × 5 seeds × 1 milhão de passos) vão levar perto de 25 horas, por isso têm de arrancar logo que a afinação esteja decidida.
+- Um treino de 300 mil passos demora entre 2 e 3 horas (a rede [400, 300] é a mais lenta; a [64, 64] a mais rápida). A afinação e as variantes preliminares (33 treinos) levaram cerca de 14 horas, sem contar uma pausa de uma hora com o portátil suspenso. Os treinos finais (4 variantes × 5 seeds × 1 milhão de passos) vão levar perto de 25 horas, por isso têm de arrancar logo que a afinação esteja decidida.
 
-## 8. Estado e próximos passos
+## 8. Resultados preliminares das variantes
+
+SAC com a configuração base, 300 mil passos e 3 seeds por variante. Cada valor é a média
+das 3 últimas avaliações de cada treino, com IC a 95 %. Fonte: `results/variants/summary.md`
+e as curvas em `results/variants/`. A energia por metro e a velocidade foram calculadas a
+partir dos mesmos `eval.csv` (média ± desvio padrão entre seeds).
+
+| Variante | `original_return` | Distância (m) | Quedas | Energia por metro | Velocidade (m/s) |
+|---|---|---|---|---|---|
+| `original` | 3149 ± 737 | 17,6 ± 4,9 | 13 % | 46 ± 4 | 2,32 ± 0,13 |
+| `energy_penalty` | 1999 ± 552 | 11,3 ± 3,3 | 67 % | 36 ± 5 | 2,41 ± 0,04 |
+| `weak_knee` | 1841 ± 696 | 10,1 ± 4,0 | 68 % | 36 ± 8 | 2,20 ± 0,08 |
+| `no_velocities` | 262 ± 75 | 1,0 ± 0,3 | 100 % | 190 ± 3 | 0,96 ± 0,12 |
+
+O que se vê até agora:
+
+- **`energy_penalty`.** O agente gasta cerca de 23 % menos energia por metro do que no original e anda à mesma velocidade, o que confirma a primeira parte da hipótese. O custo não está na velocidade, como esperávamos, mas na estabilidade: cai em dois terços dos episódios. A penalização retira em média só cerca de 2 % da recompensa (`return` 1959 contra `original_return` 1999), mas muda claramente o comportamento.
+- **`weak_knee`.** Com metade do binário no joelho o agente ainda avança a uma velocidade parecida, por isso o valor de 50 % não torna a tarefa impossível. Tal como na `energy_penalty`, cai muito mais vezes.
+- **`no_velocities`.** O agente não aprende a andar: avança cerca de 1 m e cai ao fim de 110 a 150 passos em todas as seeds. Confirma que, sem velocidades, uma política sem memória não consegue equilibrar o Hopper. Proposta para a semana 3: acrescentar uma variante com `FrameStackObservation` (últimas observações juntas) para medir quanto do desempenho se recupera.
+- As curvas da `energy_penalty` e da `weak_knee` ainda estão a subir aos 300 mil passos, por isso a diferença para o original pode diminuir nos treinos de 1 milhão. Estes números servem para confirmar que as variantes fazem sentido, não para conclusões finais.
+
+## 9. Estado e próximos passos
 
 | Semana | Pedido no enunciado | Estado |
 |---|---|---|
 | 1 | Escolher o ambiente, identificar e implementar alterações | Feito: 3 variantes implementadas como wrappers e testadas |
-| 2 | Algoritmo, agente, afinação de hiperparâmetros documentada | Agente SAC integrado; afinação a correr (21 treinos); comparação preliminar das variantes a seguir (12 treinos) |
-| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Por fazer: treinos finais de 1M passos com os hiperparâmetros escolhidos e 5 seeds, avaliação cruzada, vídeos e slides |
+| 2 | Algoritmo, agente, afinação de hiperparâmetros documentada | Feito: SAC integrado; afinação com 21 treinos e escolha da base pelo critério fixado antes; comparação preliminar das 4 variantes (12 treinos) |
+| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Por fazer: treinos finais de 1M passos com a configuração base e 5 seeds (cerca de 25 horas), testes de Welch, avaliação cruzada, vídeos e slides |
 
-## 9. Limitações conhecidas
+## 10. Limitações conhecidas
 
 - A afinação com um hiperparâmetro de cada vez não deteta interações entre eles.
 - Os valores dos parâmetros das variantes (0,1 e 50 %) foram escolhidos por raciocínio e não por calibração. Se uma variante se revelar trivial ou impossível, ajustamos o valor e registamos a mudança.
