@@ -2,7 +2,13 @@
 
 Grupos:
 - tuning: afinação de hiperparâmetros do SAC no Hopper original (docs/hiperparametros.md);
-- variants: as quatro variantes do Hopper com os mesmos hiperparâmetros (configs/sac.toml).
+- variants: as quatro variantes do Hopper com os mesmos hiperparâmetros (configs/sac.toml),
+  em treinos curtos para confirmar que as variantes fazem sentido;
+- final: os mesmos treinos das variantes, com mais passos e mais seeds, numa pasta à parte.
+
+Nos grupos variants e final os treinos são ordenados por seed (seed 1 de todas as variantes,
+depois a seed 2, ...). Assim, se a execução parar a meio, as seeds terminadas cobrem todas
+as variantes.
 
 Os treinos já terminados (com model.zip) são saltados, por isso, se a execução for
 interrompida, basta voltar a correr o mesmo comando para continuar.
@@ -10,10 +16,13 @@ interrompida, basta voltar a correr o mesmo comando para continuar.
 Uso (na raiz do repositório):
     python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --workers 6
     python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
+    python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
 """
 
 import argparse
 import copy
+import ctypes
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -52,10 +61,10 @@ def build_jobs(group: str, seeds: list[int], timesteps: int) -> list[dict]:
                 jobs.append({"variant": "original", "seed": seed, "config": config,
                              "out_dir": RUNS_DIR / "tuning" / name / f"s{seed}", "timesteps": timesteps})
     else:
-        for variant in VARIANTS:
-            for seed in seeds:
+        for seed in seeds:
+            for variant in VARIANTS:
                 jobs.append({"variant": variant, "seed": seed, "config": base,
-                             "out_dir": RUNS_DIR / "variants" / variant / f"s{seed}", "timesteps": timesteps})
+                             "out_dir": RUNS_DIR / group / variant / f"s{seed}", "timesteps": timesteps})
     return jobs
 
 
@@ -66,9 +75,21 @@ def run_job(job: dict) -> Path:
     return job["out_dir"]
 
 
+def keep_awake() -> None:
+    """Pede ao Windows para não suspender o computador enquanto este processo corre.
+
+    Uma suspensão pára os treinos (já nos custou uma hora na afinação). O pedido acaba
+    sozinho quando o processo termina; não muda as definições de energia. Fechar a tampa
+    do portátil continua a suspendê-lo.
+    """
+    if sys.platform == "win32":
+        es_continuous, es_system_required = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | es_system_required)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Corre um grupo de treinos em paralelo.")
-    parser.add_argument("group", choices=["tuning", "variants"])
+    parser.add_argument("group", choices=["tuning", "variants", "final"])
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     parser.add_argument("--timesteps", type=int, default=300_000)
     parser.add_argument("--workers", type=int, default=6)
@@ -76,8 +97,10 @@ def main() -> None:
 
     jobs = build_jobs(args.group, args.seeds, args.timesteps)
     pending = [job for job in jobs if not (job["out_dir"] / "model.zip").exists()]
-    print(f"{len(pending)} treinos por fazer ({len(jobs) - len(pending)} já feitos), {args.workers} em paralelo")
+    print(f"{len(pending)} treinos por fazer ({len(jobs) - len(pending)} já feitos), "
+          f"{args.workers} em paralelo", flush=True)
 
+    keep_awake()
     start = time.time()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(run_job, job) for job in pending]

@@ -2,15 +2,23 @@
 
 Lê runs/<grupo>/<configuração>/s<seed>/eval.csv e escreve em results/<grupo>/:
 - summary.csv e summary.md: média e IC a 95 % de cada métrica no fim do treino;
-- curves_<métrica>.png: média ao longo do treino, com o IC a 95 % sombreado.
+- curves_<métrica>.png: média ao longo do treino, com o IC a 95 % sombreado;
+- welch.csv e welch.md: teste t de Welch de cada configuração contra a baseline, se esta existir.
 
 O valor "no fim do treino" de cada seed é a média das últimas 3 avaliações, para
 reduzir o ruído de uma avaliação isolada. O IC usa a distribuição t de Student com
 n - 1 graus de liberdade, porque há poucas seeds por configuração.
 
+O teste de Welch compara as médias por seed sem assumir variâncias iguais, porque as
+variantes têm dispersões muito diferentes entre seeds. Como cada métrica é testada uma
+vez por variante, usamos a correção de Bonferroni: o limiar de 0,05 é dividido pelo
+número de comparações com a baseline.
+
 Uso (na raiz do repositório):
     python experiments/analyse.py tuning
     python experiments/analyse.py variants
+    python experiments/analyse.py final
+    python experiments/analyse.py tuning --baseline base
 """
 
 import argparse
@@ -22,6 +30,9 @@ from scipy import stats
 
 METRICS = ["original_return", "distance", "fell", "energy", "return"]
 CURVE_METRICS = ["original_return", "fell"]
+# A recompensa da própria variante (`return`) fica de fora: não é comparável entre variantes.
+WELCH_METRICS = ["original_return", "distance", "fell", "energy"]
+ALPHA = 0.05
 LAST_EVALS = 3
 
 
@@ -47,16 +58,47 @@ def mean_ci(values: pd.Series) -> tuple[float, float]:
     return values.mean(), half_width
 
 
+def final_per_seed(data: pd.DataFrame) -> pd.DataFrame:
+    """Valor de cada métrica no fim do treino, uma linha por configuração e seed."""
+    final = data.sort_values("timesteps").groupby(["config", "seed"]).tail(LAST_EVALS)
+    return final.groupby(["config", "seed"])[METRICS + ["timesteps"]].mean()
+
+
 def summarise(data: pd.DataFrame) -> pd.DataFrame:
     """Uma linha por configuração, com média ± IC de cada métrica no fim do treino."""
-    final = data.sort_values("timesteps").groupby(["config", "seed"]).tail(LAST_EVALS)
-    per_seed = final.groupby(["config", "seed"])[METRICS + ["timesteps"]].mean()
+    per_seed = final_per_seed(data)
     rows = []
     for config, group in per_seed.groupby("config"):
         row = {"config": config, "seeds": len(group), "timesteps": int(group["timesteps"].min())}
         for metric in METRICS:
             row[metric], row[f"{metric}_ci95"] = mean_ci(group[metric])
         rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def welch_tests(data: pd.DataFrame, baseline: str) -> pd.DataFrame:
+    """Compara cada configuração com a baseline, métrica a métrica, com o teste t de Welch.
+
+    Args:
+        data (pd.DataFrame): Avaliações de todas as seeds, como devolvidas por `load_group`.
+        baseline (str): Nome da configuração de referência.
+
+    Returns:
+        pd.DataFrame: Uma linha por configuração e métrica, com as médias, a diferença,
+            o valor p e se a diferença é significativa com a correção de Bonferroni.
+    """
+    per_seed = final_per_seed(data)
+    base = per_seed.loc[baseline]
+    others = [c for c in per_seed.index.unique("config") if c != baseline]
+    rows = []
+    for config in others:
+        values = per_seed.loc[config]
+        for metric in WELCH_METRICS:
+            _, p_value = stats.ttest_ind(values[metric], base[metric], equal_var=False)
+            rows.append({"config": config, "metric": metric, "mean": values[metric].mean(),
+                         "baseline_mean": base[metric].mean(),
+                         "difference": values[metric].mean() - base[metric].mean(),
+                         "p_value": p_value, "significant": bool(p_value < ALPHA / len(others))})
     return pd.DataFrame(rows)
 
 
@@ -81,6 +123,7 @@ def plot_curves(data: pd.DataFrame, metric: str, path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Resume um grupo de treinos.")
     parser.add_argument("group", help="nome da pasta dentro de runs/, por exemplo tuning ou variants")
+    parser.add_argument("--baseline", default="original", help="configuração contra a qual fazer os testes de Welch")
     args = parser.parse_args()
 
     data = load_group(Path("runs") / args.group)
@@ -93,6 +136,12 @@ def main() -> None:
     print(summary.round(2).to_string(index=False))
     for metric in CURVE_METRICS:
         plot_curves(data, metric, out_dir / f"curves_{metric}.png")
+
+    if args.baseline in set(data["config"]):
+        welch = welch_tests(data, args.baseline)
+        welch.to_csv(out_dir / "welch.csv", index=False)
+        (out_dir / "welch.md").write_text(welch.round(4).to_markdown(index=False), encoding="utf-8")
+        print(welch.round(4).to_string(index=False))
 
 
 if __name__ == "__main__":

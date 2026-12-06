@@ -36,9 +36,12 @@ pytest -m "not slow"                                   # testes rápidos (~10 s)
 pytest                                                 # inclui um treino curto em cada variante
 python -m hopper_rl.train --variant weak_knee --seed 1                    # um treino completo
 python -m hopper_rl.evaluate runs/weak_knee/sac_s1/model.zip --variant weak_knee --episodes 20
+python -m hopper_rl.watch runs/weak_knee/sac_s1/model.zip --variant weak_knee     # ver o agente numa janela
 python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --workers 6
 python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
+python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
 python experiments/analyse.py tuning                   # tabela e curvas em results/tuning/
+python experiments/analyse.py final                    # tabela, curvas e testes de Welch em results/final/
 tensorboard --logdir runs                              # curvas de treino em http://localhost:6006
 ```
 
@@ -46,7 +49,7 @@ tensorboard --logdir runs                              # curvas de treino em htt
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/hopper_rl/` | `wrappers.py` (alterações), `envs.py` (variantes), `train.py`, `evaluate.py` |
+| `src/hopper_rl/` | `wrappers.py` (alterações), `envs.py` (variantes), `train.py`, `evaluate.py`, `watch.py` |
 | `configs/` | hiperparâmetros do SAC |
 | `experiments/` | treinos em paralelo e análise estatística |
 | `tests/` | testes dos wrappers, do ambiente e do treino |
