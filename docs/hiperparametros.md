@@ -10,6 +10,7 @@ de cada uma. Cada linha é uma decisão; a justificação completa da afinação
 | 2026-12-02 | `torch.set_num_threads(1)` em cada treino | Medido: 64 passos/s com 1 thread e 75 com 4; 6 treinos de 1 thread em paralelo rendem muito mais do que 1 de 4 | Aplicado em `train.py` e `run_experiments.py`. Com 6 em paralelo: ~41 passos/s cada, ~250 no total |
 | 2026-12-02 | Afinação lançada: `learning_rate` (1e-4, 1e-3), `gamma` (0.98, 0.995), `net_arch` ([64, 64], [400, 300]), 3 seeds, 300 mil passos | Um hiperparâmetro de cada vez em relação à base (plano.md, secção 5) | A base teve o maior `original_return` (3149 ± 737) e a menor taxa de quedas (13 %). Nenhuma alternativa a superou (tabela abaixo) |
 | 2026-12-03 | Mantém-se a configuração base para os treinos finais | Critério fixado antes da afinação: maior `original_return` médio | `configs/sac.toml` fica sem alterações |
+| 2026-12-08 | A extensão `no_velocities_stack` (plano.md, secção 11) treina com a configuração base, sem nova afinação | A mesma regra das variantes: só o ambiente, ou aqui a entrada da política, muda entre treinos | `configs/sac.toml` fica sem alterações; a entrada da rede passa de 5 para 20 valores, e o resto da rede fica igual ([256, 256]) |
 
 ## Resultado da afinação
 

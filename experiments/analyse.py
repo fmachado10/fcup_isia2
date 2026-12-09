@@ -14,11 +14,15 @@ variantes têm dispersões muito diferentes entre seeds. Como cada métrica é t
 vez por variante, usamos a correção de Bonferroni: o limiar de 0,05 é dividido pelo
 número de comparações com a baseline.
 
+Com --add, entram também configurações de outros grupos. Serve para comparar a extensão
+com os treinos finais já feitos, sem os repetir.
+
 Uso (na raiz do repositório):
     python experiments/analyse.py tuning
     python experiments/analyse.py variants
     python experiments/analyse.py final
     python experiments/analyse.py tuning --baseline base
+    python experiments/analyse.py extension --add final/original final/no_velocities --baseline no_velocities_stack
 """
 
 import argparse
@@ -36,10 +40,22 @@ ALPHA = 0.05
 LAST_EVALS = 3
 
 
-def load_group(group_dir: Path) -> pd.DataFrame:
-    """Junta os eval.csv de todas as seeds de todas as configurações do grupo."""
+def load_group(group_dir: Path, extra_configs: list[Path] | None = None) -> pd.DataFrame:
+    """Junta os eval.csv de todas as seeds de todas as configurações do grupo.
+
+    Args:
+        group_dir (Path): Pasta do grupo, com uma subpasta por configuração.
+        extra_configs (list[Path] | None): Pastas de configurações de outros grupos a juntar,
+            por exemplo runs/final/original.
+
+    Returns:
+        pd.DataFrame: Todas as avaliações, com as colunas `config` e `seed` acrescentadas.
+    """
+    paths = sorted(group_dir.glob("*/s*/eval.csv"))
+    for config_dir in extra_configs or []:
+        paths += sorted(config_dir.glob("s*/eval.csv"))
     frames = []
-    for path in sorted(group_dir.glob("*/s*/eval.csv")):
+    for path in paths:
         df = pd.read_csv(path)
         df["config"] = path.parent.parent.name
         df["seed"] = path.parent.name
@@ -64,9 +80,15 @@ def final_per_seed(data: pd.DataFrame) -> pd.DataFrame:
     return final.groupby(["config", "seed"])[METRICS + ["timesteps"]].mean()
 
 
-def summarise(data: pd.DataFrame) -> pd.DataFrame:
-    """Uma linha por configuração, com média ± IC de cada métrica no fim do treino."""
-    per_seed = final_per_seed(data)
+def summarise(per_seed: pd.DataFrame) -> pd.DataFrame:
+    """Uma linha por configuração, com média ± IC de cada métrica entre seeds.
+
+    Args:
+        per_seed (pd.DataFrame): Um valor por configuração e seed, como devolvido por `final_per_seed`.
+
+    Returns:
+        pd.DataFrame: Número de seeds, passos de treino e, para cada métrica, a média e o IC.
+    """
     rows = []
     for config, group in per_seed.groupby("config"):
         row = {"config": config, "seeds": len(group), "timesteps": int(group["timesteps"].min())}
@@ -76,18 +98,17 @@ def summarise(data: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def welch_tests(data: pd.DataFrame, baseline: str) -> pd.DataFrame:
+def welch_tests(per_seed: pd.DataFrame, baseline: str) -> pd.DataFrame:
     """Compara cada configuração com a baseline, métrica a métrica, com o teste t de Welch.
 
     Args:
-        data (pd.DataFrame): Avaliações de todas as seeds, como devolvidas por `load_group`.
+        per_seed (pd.DataFrame): Um valor por configuração e seed, como devolvido por `final_per_seed`.
         baseline (str): Nome da configuração de referência.
 
     Returns:
         pd.DataFrame: Uma linha por configuração e métrica, com as médias, a diferença,
             o valor p e se a diferença é significativa com a correção de Bonferroni.
     """
-    per_seed = final_per_seed(data)
     base = per_seed.loc[baseline]
     others = [c for c in per_seed.index.unique("config") if c != baseline]
     rows = []
@@ -124,13 +145,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Resume um grupo de treinos.")
     parser.add_argument("group", help="nome da pasta dentro de runs/, por exemplo tuning ou variants")
     parser.add_argument("--baseline", default="original", help="configuração contra a qual fazer os testes de Welch")
+    parser.add_argument("--add", nargs="*", default=[], metavar="GRUPO/CONFIG",
+                        help="configurações de outros grupos a incluir, por exemplo final/original")
     args = parser.parse_args()
 
-    data = load_group(Path("runs") / args.group)
+    data = load_group(Path("runs") / args.group, [Path("runs") / extra for extra in args.add])
     out_dir = Path("results") / args.group
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    summary = summarise(data)
+    per_seed = final_per_seed(data)
+    summary = summarise(per_seed)
     summary.to_csv(out_dir / "summary.csv", index=False)
     (out_dir / "summary.md").write_text(summary.round(3).to_markdown(index=False), encoding="utf-8")
     print(summary.round(2).to_string(index=False))
@@ -138,7 +162,7 @@ def main() -> None:
         plot_curves(data, metric, out_dir / f"curves_{metric}.png")
 
     if args.baseline in set(data["config"]):
-        welch = welch_tests(data, args.baseline)
+        welch = welch_tests(per_seed, args.baseline)
         welch.to_csv(out_dir / "welch.csv", index=False)
         (out_dir / "welch.md").write_text(welch.round(4).to_markdown(index=False), encoding="utf-8")
         print(welch.round(4).to_string(index=False))

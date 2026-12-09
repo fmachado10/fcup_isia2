@@ -17,6 +17,7 @@ hiperparâmetros em [docs/hiperparametros.md](docs/hiperparametros.md).
 | `energy_penalty` | Recompensa: penalização da energia gasta 100 vezes maior |
 | `no_velocities` | Espaço de estados: a observação perde as 6 velocidades |
 | `weak_knee` | Desafio: o motor do joelho só tem 50 % da força |
+| `no_velocities_stack` | Extensão: a `no_velocities` com as últimas 4 observações juntas (`FrameStackObservation`) |
 
 ## Instalação (Windows, PowerShell)
 
@@ -40,10 +41,17 @@ python -m hopper_rl.watch runs/weak_knee/sac_s1/model.zip --variant weak_knee   
 python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --workers 6
 python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
 python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
+python experiments/run_experiments.py extension --seeds 1 2 3 4 5 --timesteps 1000000 --workers 5
 python experiments/analyse.py tuning                   # tabela e curvas em results/tuning/
 python experiments/analyse.py final                    # tabela, curvas e testes de Welch em results/final/
+python experiments/analyse.py extension --add final/original final/no_velocities --baseline no_velocities_stack
+python experiments/cross_evaluate.py --workers 6       # avaliação cruzada em results/cross/
+python experiments/record_videos.py                    # GIF de cada agente em results/videos/
 tensorboard --logdir runs                              # curvas de treino em http://localhost:6006
 ```
+
+A apresentação está em `slides/` (`apresentacao.pptx` e o PDF), com o guião e as perguntas
+e respostas preparadas para a defesa.
 
 ## Estrutura
 
@@ -51,8 +59,9 @@ tensorboard --logdir runs                              # curvas de treino em htt
 |---|---|
 | `src/hopper_rl/` | `wrappers.py` (alterações), `envs.py` (variantes), `train.py`, `evaluate.py`, `watch.py` |
 | `configs/` | hiperparâmetros do SAC |
-| `experiments/` | treinos em paralelo e análise estatística |
-| `tests/` | testes dos wrappers, do ambiente e do treino |
+| `experiments/` | treinos em paralelo, análise estatística, avaliação cruzada e vídeos |
+| `tests/` | testes dos wrappers, do ambiente, do treino e das análises |
 | `runs/` | saída em bruto dos treinos (fora do git) |
-| `results/` | tabelas e gráficos usados na apresentação |
+| `results/` | tabelas, gráficos e vídeos usados na apresentação |
 | `docs/` | plano, decisões e registo de hiperparâmetros |
+| `slides/` | apresentação, guião e perguntas e respostas |

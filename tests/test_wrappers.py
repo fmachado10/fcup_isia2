@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from hopper_rl.envs import make_env
+from hopper_rl.envs import STACK_SIZE, make_env
 from hopper_rl.wrappers import KNEE_ACTUATOR, N_POSITIONS
 
 ACTION = np.array([0.5, 0.8, -0.3], dtype=np.float32)
@@ -36,6 +36,18 @@ def test_no_velocities_keeps_only_positions():
     assert obs.shape == (N_POSITIONS,)
     assert env.observation_space.shape == (N_POSITIONS,)
     assert np.array_equal(obs, original_obs[:N_POSITIONS])
+    env.close()
+
+
+def test_no_velocities_stack_shifts_previous_positions():
+    env = make_env("no_velocities_stack")
+    first, _ = env.reset(seed=0)
+    second, *_ = env.step(ACTION)
+    _, (positions, *_) = step_once("no_velocities")
+    assert second.shape == (STACK_SIZE, N_POSITIONS)
+    # A observação mais recente fica no fim; a anterior recua uma posição.
+    assert np.array_equal(second[-1], positions)
+    assert np.array_equal(second[-2], first[-1])
     env.close()
 
 

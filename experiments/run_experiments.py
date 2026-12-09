@@ -4,9 +4,11 @@ Grupos:
 - tuning: afinação de hiperparâmetros do SAC no Hopper original (docs/hiperparametros.md);
 - variants: as quatro variantes do Hopper com os mesmos hiperparâmetros (configs/sac.toml),
   em treinos curtos para confirmar que as variantes fazem sentido;
-- final: os mesmos treinos das variantes, com mais passos e mais seeds, numa pasta à parte.
+- final: os mesmos treinos das variantes, com mais passos e mais seeds, numa pasta à parte;
+- extension: a no_velocities com as últimas observações juntas (docs/plano.md, secção 11).
+  Fica num grupo à parte para não mudar os testes de Welch dos treinos finais.
 
-Nos grupos variants e final os treinos são ordenados por seed (seed 1 de todas as variantes,
+Nos grupos de variantes os treinos são ordenados por seed (seed 1 de todas as variantes,
 depois a seed 2, ...). Assim, se a execução parar a meio, as seeds terminadas cobrem todas
 as variantes.
 
@@ -17,6 +19,7 @@ Uso (na raiz do repositório):
     python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --workers 6
     python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
     python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
+    python experiments/run_experiments.py extension --seeds 1 2 3 4 5 --timesteps 1000000 --workers 5
 """
 
 import argparse
@@ -29,11 +32,18 @@ from pathlib import Path
 
 import torch
 
-from hopper_rl.envs import VARIANTS
 from hopper_rl.train import load_config, train
 
 BASE_CONFIG = Path("configs/sac.toml")
 RUNS_DIR = Path("runs")
+
+# Variantes treinadas em cada grupo, todas com a configuração base.
+MAIN_VARIANTS = ["original", "energy_penalty", "no_velocities", "weak_knee"]
+GROUP_VARIANTS = {
+    "variants": MAIN_VARIANTS,
+    "final": MAIN_VARIANTS,
+    "extension": ["no_velocities_stack"],
+}
 
 # Nome da configuração -> alterações à secção [model] de configs/sac.toml.
 # Muda-se um hiperparâmetro de cada vez em relação à base, para que cada diferença
@@ -62,7 +72,7 @@ def build_jobs(group: str, seeds: list[int], timesteps: int) -> list[dict]:
                              "out_dir": RUNS_DIR / "tuning" / name / f"s{seed}", "timesteps": timesteps})
     else:
         for seed in seeds:
-            for variant in VARIANTS:
+            for variant in GROUP_VARIANTS[group]:
                 jobs.append({"variant": variant, "seed": seed, "config": base,
                              "out_dir": RUNS_DIR / group / variant / f"s{seed}", "timesteps": timesteps})
     return jobs
@@ -89,7 +99,7 @@ def keep_awake() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Corre um grupo de treinos em paralelo.")
-    parser.add_argument("group", choices=["tuning", "variants", "final"])
+    parser.add_argument("group", choices=["tuning", *GROUP_VARIANTS])
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     parser.add_argument("--timesteps", type=int, default=300_000)
     parser.add_argument("--workers", type=int, default=6)
