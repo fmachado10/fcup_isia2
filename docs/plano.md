@@ -1,6 +1,6 @@
 # Trabalho 2: plano e decisões
 
-ISIA 2026/27. Alterações ao Hopper-v5 (Gymnasium/MuJoCo) e agente SAC (Stable-Baselines3).
+ISIA 2026/27. Alterações ao Hopper-v5 (Gymnasium/MuJoCo) e agentes SAC, TD3 e PPO (Stable-Baselines3).
 
 Este documento explica o que decidimos e porquê. Os resultados vêm de `results/` e o
 registo das alterações de hiperparâmetros está em [hiperparametros.md](hiperparametros.md).
@@ -9,9 +9,12 @@ registo das alterações de hiperparâmetros está em [hiperparametros.md](hiper
 
 Como é que três tipos de alteração ao ambiente, um por categoria do enunciado (recompensa,
 espaço de estados e desafio adicional), mudam a aprendizagem e o desempenho final de um
-agente SAC, quando o algoritmo e os hiperparâmetros ficam iguais aos da baseline?
+agente, quando o algoritmo e os hiperparâmetros ficam iguais aos da baseline? E o efeito de
+cada alteração depende do algoritmo (SAC, TD3 ou PPO)?
 
-Manter o agente fixo é o que permite atribuir as diferenças ao ambiente.
+Manter o agente fixo dentro de cada algoritmo é o que permite atribuir as diferenças ao
+ambiente. A comparação entre algoritmos (secção 13) foi acrescentada no fim, quando o enunciado
+passou a pedir três algoritmos.
 
 ## 2. Ambiente: Hopper-v5
 
@@ -66,14 +69,14 @@ consegue avançar com este valor. Hipótese: menor velocidade, com o agente a co
 Os testes em `tests/test_wrappers.py` confirmam que cada wrapper muda só o que diz mudar, e
 `tests/test_envs.py` passa todas as variantes pelo verificador do Gymnasium (`check_env`).
 
-## 4. Algoritmo: SAC
+## 4. Algoritmo principal: SAC
 
 Escolhemos o Soft Actor-Critic (Haarnoja et al., 2018):
 
 - As ações do Hopper são contínuas, o que exclui o DQN. Ficam o SAC, o TD3, o DDPG, o PPO e o A2C.
 - É off-policy e reaproveita a experiência guardada num replay buffer. Por isso precisa de menos passos de simulação do que o PPO, o que conta num ambiente MuJoCo, que é mais pesado.
 - Ajusta automaticamente o coeficiente de entropia (`ent_coef = "auto"`), o que deixa menos um hiperparâmetro sensível para afinar.
-- O TD3 e o DDPG ficam como comparação possível na semana 3. O DDPG é o antecessor dos dois e costuma ser menos estável (Fujimoto et al., 2018).
+- Com o enunciado atualizado, acrescentámos o TD3 e o PPO, com os hiperparâmetros comuns iguais aos do SAC e sem afinação (secção 13). O SAC continua a ser a referência: foi o único afinado, e a avaliação cruzada e a extensão (secções 10 e 11) só existem para ele.
 
 ## 5. Hiperparâmetros
 
@@ -277,15 +280,94 @@ Os GIF estão em `results/videos/`, a 25 imagens por segundo e em tempo real.
 Os GIF usam a câmara `track` do `hopper.xml`, que segue o centro de massa. A câmara por
 omissão do Gymnasium 1.4 em `rgb_array` fica parada, e o Hopper saía do enquadramento.
 
-## 13. Estado
+## 13. Três algoritmos: SAC, TD3 e PPO
+
+O enunciado foi atualizado depois de termos feito o trabalho das secções anteriores, que usa
+um só algoritmo. Passou a pedir três algoritmos do SB3, de preferência de famílias diferentes,
+e que a análise discuta a eficácia de cada um e a sua adequação ao ambiente. Acrescentámos o
+TD3 e o PPO sem voltar a treinar o SAC, por isso os resultados das secções 8 a 12 continuam
+válidos. As decisões, as hipóteses e os testes desta secção foram escritos a 12/12, antes de
+vermos qualquer resultado do TD3 ou do PPO.
+
+### Algoritmos
+
+| Algoritmo | Ramo na taxonomia da OpenAI (Achiam, 2018) | Política | Dados | Porquê |
+|---|---|---|---|---|
+| SAC | entre a otimização da política e o Q-learning | estocástica, com entropia máxima | off-policy | já treinado e afinado (secções 4 e 5) |
+| TD3 | o mesmo do SAC | determinística, com ruído gaussiano para explorar | off-policy | sucessor do DDPG, que corrige a sobrestimação dos valores Q (Fujimoto et al., 2018); ao lado do SAC, isola o efeito de uma política estocástica contra uma determinística |
+| PPO | otimização da política | estocástica | on-policy | outro ramo (Schulman et al., 2017); como não reaproveita a experiência, mede quanto custa não ter replay buffer |
+
+O SAC e o TD3 ficam no mesmo ramo da taxonomia. O enunciado diz "de preferência", e a escolha
+justifica-se pelas diferenças entre política estocástica e determinística e entre as formas de
+explorar. Descartámos:
+
+- **DQN** (Q-learning puro): exige ações discretas. Discretizar os 3 motores com um wrapper (por exemplo 3 níveis por motor, 27 ações) seria possível, mas afastava a comparação do Hopper original e não cabia no prazo. Fica para trabalho futuro.
+- **DDPG**: o TD3 é a sua versão corrigida, e ter os dois não acrescenta um ramo.
+- **A2C**: o mesmo ramo do PPO e, em geral, pior no MuJoCo.
+
+No código, `src/hopper_rl/algos.py` cria o modelo a partir do ficheiro de configuração (chave
+`algo`) e carrega um modelo treinado com a classe certa, lida do `config.json` do treino. O
+resto (treino, avaliação e análise) é igual para os três.
+
+### Hiperparâmetros
+
+**Regra:** os hiperparâmetros que os três partilham (learning rate 3e-4, γ = 0,99 e rede
+[256, 256]) ficam iguais aos do SAC; os que são só de cada algoritmo ficam com os valores do
+respetivo artigo, que são os valores por omissão do SB3. Não houve afinação nova: não havia tempo
+(a afinação do SAC levou 21 treinos), e igualar o que é comum deixa o algoritmo como única
+diferença. Como a afinação do SAC manteve os valores por omissão, na prática os três usam os
+valores por omissão ou do artigo, com o que é comum igualado. Mesmo assim, o SAC foi o único
+afinado (secção 15). O registo está em [hiperparametros.md](hiperparametros.md).
+
+- **TD3** (`configs/td3.toml`). Iguais ao SAC: o learning rate (o SB3 usa 1e-3), `learning_starts` = 10000 (o SB3 usa 100), a rede (o SB3 usa [400, 300], que na afinação do SAC não foi melhor), o replay buffer de 1 milhão, os lotes de 256, `tau`, `train_freq` e `gradient_steps`. Do artigo: a política e as redes alvo só são atualizadas a cada 2 atualizações dos críticos, e a ação alvo leva ruído de desvio padrão 0,2, limitado a 0,5. Para explorar, as ações do treino levam ruído gaussiano de desvio padrão 0,1, como no artigo; o SB3 não põe ruído por omissão.
+- **PPO** (`configs/ppo.toml`). Iguais ao SAC: o learning rate, γ e a rede, que no PPO é a mesma para a política e para o crítico (o SB3 usa [64, 64]). Do artigo, para o MuJoCo: rollouts de 2048 passos, 10 épocas por rollout com minibatches de 64, λ = 0,95 no GAE, `clip_range` = 0,2 e sem bónus de entropia. A ativação também fica a do artigo e do SB3 (tanh), enquanto o SAC e o TD3 usam ReLU.
+- **Sem `VecNormalize` no PPO.** Normalizar as observações e as recompensas costuma ajudar o PPO no MuJoCo, mas o ambiente tem de ser igual nos três algoritmos, e a avaliação passaria a depender das estatísticas de normalização.
+
+### Orçamento
+
+1 milhão de passos e 3 seeds por variante, para o TD3 e para o PPO: 24 treinos novos, em
+`runs/td3/` e `runs/ppo/`. O SAC já tem 1 milhão de passos com 5 seeds em `runs/final/`. As
+comparações entre algoritmos usam as seeds comuns aos três (1 a 3).
+
+- **Porquê 1 milhão e não 300 mil passos.** Os nossos resultados mostram que 300 mil passos enganam: com o SAC, a `energy_penalty` e a `weak_knee` pareciam muito piores do que o original aos 300 mil passos (cerca de dois terços de quedas) e ficaram perto dele aos 1 milhão (secções 8 e 9). Comparar algoritmos só aos 300 mil passos mediria sobretudo a velocidade de aprendizagem, e não o efeito das alterações. Com 1 milhão, os três ficam comparáveis com os resultados principais do SAC, e é também o orçamento do artigo do PPO para o MuJoCo.
+- **Porquê 3 seeds e não 5.** Com 5, o TD3 levaria cerca de 20 horas (estimativa), o que não cabia no prazo.
+- **Um treino de 1 milhão de passos inclui o de 300 mil.** Nenhum hiperparâmetro dos três depende do total de passos (o learning rate e o `clip_range` são constantes), por isso, com a mesma seed, um treino mais longo é igual a um mais curto até onde este chega. Verificámos: no SAC, os `eval.csv` de `runs/final` são iguais aos de `runs/variants` até aos 300 mil passos, nas 4 variantes e nas seeds 1 a 3; no TD3 e no PPO, dois treinos de teste com a mesma seed, de 20 mil e de 30 mil passos, dão o mesmo `eval.csv` até aos 20 mil. Assim, a comparação aos 300 mil passos (eficiência de amostras) sai dos mesmos treinos, e, se os treinos não acabarem a tempo, podemos comparar no maior número de passos a que todos chegaram.
+- **Velocidade**, medida com `experiments/benchmark.py` (`results/algos/speed.csv`): SAC 71 passos/s, TD3 114 e PPO 835 (12/12; um treino sozinho, com 1 thread, sem avaliações, no Hopper original). Por passo, o PPO é cerca de 12 vezes mais rápido do que o SAC, e o TD3 cerca de 1,6 vezes. Com 6 treinos em paralelo e as avaliações, um treino de 1 milhão de passos do SAC levou cerca de 8 horas (secção 7); na mesma proporção, esperamos cerca de 5 horas para o TD3 e 1 hora para o PPO (estimativa). A adequação de cada algoritmo deve ter em conta os dois eixos: desempenho por passo e por hora de computador.
+
+Dois pormenores do PPO, que não precisaram de código novo:
+
+- O `PeriodicEval` (secção 6) funciona igual, porque há um só ambiente de treino e o contador de passos sobe de 1 em 1 durante a recolha dos rollouts. Uma avaliação a meio de um rollout usa outro ambiente e não mexe no rollout buffer.
+- O PPO só pára no fim de um rollout, aos 1 001 472 passos (489 rollouts de 2048), mas a avaliação dos 1 000 000 existe. As 3 últimas avaliações, que dão o valor final, são as mesmas que nos outros algoritmos (980, 990 e 1000 mil passos).
+
+### Hipóteses e testes
+
+Fixados antes de ver os resultados:
+
+- **H1, eficiência de amostras:** no original, aos 300 mil passos, o SAC e o TD3 ficam acima do PPO, porque reaproveitam a experiência guardada. Aos 1 milhão a diferença diminui, mas o PPO continua abaixo.
+- **H2, `no_velocities`:** falha com os três algoritmos, porque nenhum tem memória. A falta das velocidades é um problema da observação, e não do algoritmo.
+- **H3, `energy_penalty` e `weak_knee`:** o efeito vai no mesmo sentido nos três (atraso na aprendizagem e, na `energy_penalty`, menos energia gasta). Como o PPO aprende mais devagar, esperamos que com ele o atraso ainda pese aos 1 milhão de passos, enquanto com o SAC já quase desapareceu.
+- **TD3 contra SAC:** esperamos um comportamento parecido, sem hipótese sobre o sentido da diferença.
+
+Testes, todos aos 1 milhão de passos; os valores aos 300 mil passos são só descritivos, para a H1:
+
+- **Dentro de cada algoritmo:** Welch de cada variante contra o original, com Bonferroni para 3 comparações (p < 0,017), nas métricas da secção 9 (`python experiments/analyse.py td3` e `ppo`).
+- **Entre algoritmos, em cada variante:** Welch do TD3 e do PPO contra o SAC, no `original_return` e nas seeds 1 a 3, com Bonferroni para 2 comparações (p < 0,025). O SAC é a referência por ser o único afinado (`python experiments/compare_algorithms.py --until 1000000`).
+- **Retenção, descritiva e sem teste:** o `original_return` de cada variante a dividir pelo do original, com o mesmo algoritmo e as mesmas seeds. Responde à pergunta "a alteração afeta os três da mesma forma?".
+- Com 3 seeds, só diferenças muito grandes chegam a ser significativas. O SAC tem 5 seeds em `results/final`, e por isso deteta diferenças menores; ao comparar que efeitos são significativos em cada algoritmo, usamos também as seeds 1 a 3 no SAC, ou dizemos que o número de seeds é diferente.
+
+### Resultados
+
+Por preencher: os treinos foram lançados a 12/12 e devem acabar na madrugada de 13/12.
+
+## 14. Estado
 
 | Semana | Pedido no enunciado | Estado |
 |---|---|---|
 | 1 | Escolher o ambiente, identificar e implementar alterações | Feito: 3 variantes implementadas como wrappers e testadas |
-| 2 | Algoritmo, agente, afinação de hiperparâmetros documentada | Feito: SAC integrado; afinação com 21 treinos e escolha da base pelo critério fixado antes; comparação preliminar das 4 variantes (12 treinos) |
-| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Feito: treinos finais (20 treinos de 1M passos) e testes de Welch (secção 9), avaliação cruzada (secção 10), vídeos (secção 12) e slides (`slides/`). Extensão com 5 treinos de 1M passos (secção 11) |
+| 2 | Algoritmos, agente, afinação de hiperparâmetros documentada | Feito: SAC integrado; afinação com 21 treinos e escolha da base pelo critério fixado antes; comparação preliminar das 4 variantes (12 treinos). TD3 e PPO acrescentados a 12/12, sem afinação (secção 13) |
+| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Feito: treinos finais (20 treinos de 1M passos) e testes de Welch (secção 9), avaliação cruzada (secção 10), vídeos (secção 12) e slides (`slides/`). Extensão com 5 treinos de 1M passos (secção 11). Em curso: 24 treinos de 1M passos do TD3 e do PPO (secção 13); faltam os resultados e os slides novos |
 
-## 14. Limitações conhecidas
+## 15. Limitações conhecidas
 
 - A afinação com um hiperparâmetro de cada vez não deteta interações entre eles.
 - Os valores dos parâmetros das variantes (0,1 e 50 %) foram escolhidos por raciocínio e não por calibração. Não testámos outros valores, por isso não sabemos a partir de que penalização ou de que força do joelho o desempenho começa a cair.
@@ -294,15 +376,20 @@ omissão do Gymnasium 1.4 em `rgb_array` fica parada, e o Hopper saía do enquad
 - A energia é medida sobre o binário aplicado e não por motor, por isso não é comparável entre a `weak_knee` e as outras variantes.
 - Os resultados finais usam a média das 3 últimas avaliações e a avaliação cruzada usa o modelo final. Como a política ainda muda no fim do treino, os dois métodos dão valores um pouco diferentes para o mesmo agente (secção 10).
 - A extensão usa só 4 observações, 1 milhão de passos e os hiperparâmetros afinados para a observação com velocidades. Não sabemos quanto mais recuperaria com mais observações, mais passos ou uma afinação própria (secção 11).
-- Todos os resultados são de um só algoritmo (SAC). Não sabemos se o TD3 ou o PPO reagiriam da mesma forma às alterações.
+- Só o SAC foi afinado. O TD3 e o PPO usam os valores dos artigos, com o que é comum igualado ao SAC (secção 13). Parte de uma diferença entre algoritmos pode vir de uma configuração melhor ou pior para este ambiente, e não do algoritmo.
+- O TD3 e o PPO têm 3 seeds, contra 5 do SAC; os testes entre algoritmos só detetam diferenças muito grandes.
+- O PPO corre sem `VecNormalize`, que costuma ajudá-lo no MuJoCo.
+- A avaliação cruzada e a extensão só foram feitas com o SAC.
 
 ## Referências
 
+- Achiam, J. (2018). Spinning Up in Deep Reinforcement Learning. OpenAI. https://spinningup.openai.com
 - Fujimoto, S., van Hoof, H. e Meger, D. (2018). Addressing Function Approximation Error in Actor-Critic Methods. ICML.
 - Haarnoja, T., Zhou, A., Abbeel, P. e Levine, S. (2018). Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor. ICML.
 - Henderson, P. et al. (2018). Deep Reinforcement Learning that Matters. AAAI.
 - Mnih, V. et al. (2015). Human-level control through deep reinforcement learning. Nature, 518, 529–533.
 - Raffin, A. et al. (2021). Stable-Baselines3: Reliable Reinforcement Learning Implementations. JMLR, 22(268).
+- Schulman, J., Wolski, F., Dhariwal, P., Radford, A. e Klimov, O. (2017). Proximal Policy Optimization Algorithms. arXiv:1707.06347.
 - Sutton, R. S. e Barto, A. G. (2018). Reinforcement Learning: An Introduction (2.ª ed.). MIT Press.
 - Todorov, E., Erez, T. e Tassa, Y. (2012). MuJoCo: A physics engine for model-based control. IROS.
 - Towers, M. et al. (2024). Gymnasium: A Standard Interface for Reinforcement Learning Environments. arXiv:2407.17032.
