@@ -123,15 +123,20 @@ def welch_tests(per_seed: pd.DataFrame, baseline: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def draw_curve(ax: plt.Axes, data: pd.DataFrame, metric: str, label: str) -> None:
+    """Desenha num eixo a média de uma métrica entre seeds ao longo do treino, com o IC a 95 % sombreado."""
+    by_step = data.groupby("timesteps")[metric]
+    mean = by_step.mean()
+    half_width = by_step.apply(lambda values: mean_ci(values)[1]).fillna(0)
+    ax.plot(mean.index, mean, label=label)
+    ax.fill_between(mean.index, mean - half_width, mean + half_width, alpha=0.2)
+
+
 def plot_curves(data: pd.DataFrame, metric: str, path: Path) -> None:
     """Desenha a curva de aprendizagem de uma métrica, uma linha por configuração."""
     fig, ax = plt.subplots(figsize=(8, 5))
     for config, group in data.groupby("config"):
-        by_step = group.groupby("timesteps")[metric]
-        mean = by_step.mean()
-        half_width = by_step.apply(lambda values: mean_ci(values)[1]).fillna(0)
-        ax.plot(mean.index, mean, label=config)
-        ax.fill_between(mean.index, mean - half_width, mean + half_width, alpha=0.2)
+        draw_curve(ax, group, metric, config)
     ax.set_xlabel("passos de treino")
     ax.set_ylabel(metric)
     ax.legend()

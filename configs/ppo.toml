@@ -1,0 +1,29 @@
+# Hiperparâmetros do PPO para o Hopper-v5.
+#
+# Regra (docs/plano.md, secção 13): o que o PPO partilha com o SAC fica igual a configs/sac.toml;
+# o que é só do PPO fica com os valores do artigo para o MuJoCo (Schulman et al., 2017), que são
+# os valores por omissão do SB3 2.9. Não houve afinação. Não usamos VecNormalize, para o ambiente
+# ser igual nos três algoritmos.
+# Cada alteração a este ficheiro fica registada em docs/hiperparametros.md, com a razão e o efeito.
+
+algo = "ppo"
+
+[train]
+total_timesteps = 1_000_000
+eval_freq = 10_000          # passos entre avaliações durante o treino
+n_eval_episodes = 10        # episódios por avaliação
+
+[model]
+learning_rate = 3e-4        # igual ao SAC e ao valor por omissão do PPO
+gamma = 0.99                # igual ao SAC e ao valor por omissão do PPO
+n_steps = 2048              # passos recolhidos em cada rollout, antes de cada atualização
+batch_size = 64             # tamanho dos minibatches em cada época
+n_epochs = 10               # passagens pelo rollout em cada atualização
+gae_lambda = 0.95           # compromisso entre viés e variância na estimativa da vantagem (GAE)
+clip_range = 0.2            # quanto a nova política se pode afastar da que recolheu os dados
+ent_coef = 0.0
+
+# A ativação fica a do artigo do PPO e do SB3 (tanh); no SAC e no TD3 é ReLU, também como nos
+# respetivos artigos e no SB3.
+[model.policy_kwargs]
+net_arch = [256, 256]       # igual ao SAC, para a política e para o crítico (o SB3 usa [64, 64])

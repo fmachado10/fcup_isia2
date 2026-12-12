@@ -1,0 +1,35 @@
+# Hiperparâmetros do TD3 para o Hopper-v5.
+#
+# Regra (docs/plano.md, secção 13): o que o TD3 partilha com o SAC fica igual a configs/sac.toml;
+# o que é só do TD3 fica com os valores do artigo (Fujimoto et al., 2018), que são os valores por
+# omissão do SB3 2.9. Não houve afinação.
+# Cada alteração a este ficheiro fica registada em docs/hiperparametros.md, com a razão e o efeito.
+
+algo = "td3"
+
+[train]
+total_timesteps = 1_000_000
+eval_freq = 10_000          # passos entre avaliações durante o treino
+n_eval_episodes = 10        # episódios por avaliação
+
+[model]
+learning_rate = 3e-4        # igual ao SAC (o SB3 usa 1e-3 no TD3)
+buffer_size = 1_000_000
+learning_starts = 10_000    # igual ao SAC (o SB3 usa 100 no TD3)
+batch_size = 256
+tau = 0.005                 # taxa de atualização suave das redes alvo
+gamma = 0.99
+train_freq = 1
+gradient_steps = 1
+policy_delay = 2            # a política e as redes alvo só são atualizadas a cada 2 atualizações dos críticos
+target_policy_noise = 0.2   # ruído na ação alvo, que suaviza a estimativa do valor Q
+target_noise_clip = 0.5
+
+[model.policy_kwargs]
+net_arch = [256, 256]       # igual ao SAC (o SB3 usa [400, 300] no TD3)
+
+# Ruído gaussiano somado às ações durante o treino, para explorar: a política do TD3 é
+# determinística e o SB3 não põe ruído por omissão. O TOML não guarda objetos, por isso o
+# NormalActionNoise é criado em hopper_rl.algos.build_model a partir deste valor.
+[noise]
+std = 0.1                   # desvio padrão, como no artigo do TD3

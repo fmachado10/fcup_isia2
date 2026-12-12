@@ -6,7 +6,9 @@ Grupos:
   em treinos curtos para confirmar que as variantes fazem sentido;
 - final: os mesmos treinos das variantes, com mais passos e mais seeds, numa pasta à parte;
 - extension: a no_velocities com as últimas observações juntas (docs/plano.md, secção 11).
-  Fica num grupo à parte para não mudar os testes de Welch dos treinos finais.
+  Fica num grupo à parte para não mudar os testes de Welch dos treinos finais;
+- td3 e ppo: as quatro variantes treinadas com o TD3 e com o PPO (docs/plano.md, secção 13),
+  com configs/td3.toml e configs/ppo.toml. Os outros grupos usam configs/sac.toml.
 
 Nos grupos de variantes os treinos são ordenados por seed (seed 1 de todas as variantes,
 depois a seed 2, ...). Assim, se a execução parar a meio, as seeds terminadas cobrem todas
@@ -20,6 +22,8 @@ Uso (na raiz do repositório):
     python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
     python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
     python experiments/run_experiments.py extension --seeds 1 2 3 4 5 --timesteps 1000000 --workers 5
+    python experiments/run_experiments.py ppo --seeds 1 2 3 --timesteps 1000000 --workers 6
+    python experiments/run_experiments.py td3 --seeds 1 2 3 --timesteps 1000000 --workers 6
 """
 
 import argparse
@@ -37,12 +41,19 @@ from hopper_rl.train import load_config, train
 BASE_CONFIG = Path("configs/sac.toml")
 RUNS_DIR = Path("runs")
 
-# Variantes treinadas em cada grupo, todas com a configuração base.
+# Variantes treinadas em cada grupo.
 MAIN_VARIANTS = ["original", "energy_penalty", "no_velocities", "weak_knee"]
 GROUP_VARIANTS = {
     "variants": MAIN_VARIANTS,
     "final": MAIN_VARIANTS,
     "extension": ["no_velocities_stack"],
+    "td3": MAIN_VARIANTS,
+    "ppo": MAIN_VARIANTS,
+}
+# Ficheiro de configuração de cada grupo que não usa o do SAC (BASE_CONFIG).
+GROUP_CONFIG = {
+    "td3": Path("configs/td3.toml"),
+    "ppo": Path("configs/ppo.toml"),
 }
 
 # Nome da configuração -> alterações à secção [model] de configs/sac.toml.
@@ -61,7 +72,7 @@ TUNING = {
 
 def build_jobs(group: str, seeds: list[int], timesteps: int) -> list[dict]:
     """Lista os treinos do grupo, um por combinação de configuração (ou variante) e seed."""
-    base = load_config(BASE_CONFIG)
+    base = load_config(GROUP_CONFIG.get(group, BASE_CONFIG))
     jobs = []
     if group == "tuning":
         for name, overrides in TUNING.items():

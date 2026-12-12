@@ -4,6 +4,8 @@
 # (Haarnoja et al., 2018), com learning_starts = 10000 como no RL Baselines3 Zoo para o Hopper.
 # Cada alteração a este ficheiro fica registada em docs/hiperparametros.md, com a razão e o efeito.
 
+algo = "sac"
+
 [train]
 total_timesteps = 1_000_000
 eval_freq = 10_000          # passos entre avaliações durante o treino

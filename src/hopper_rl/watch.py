@@ -10,26 +10,26 @@ treinado no original a andar com o joelho fraco.
 Uso:
     python -m hopper_rl.watch runs/tuning/base/s1/model.zip
     python -m hopper_rl.watch runs/tuning/base/s1/model.zip --variant weak_knee --episodes 2
+    python -m hopper_rl.watch runs/td3/original/s1/model.zip
 """
 
 import argparse
 from pathlib import Path
 
-from stable_baselines3 import SAC
-
+from hopper_rl.algos import load_model
 from hopper_rl.envs import VARIANTS, make_env
 from hopper_rl.evaluate import run_episode
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Mostra um modelo SAC a andar numa variante do Hopper.")
+    parser = argparse.ArgumentParser(description="Mostra um modelo treinado a andar numa variante do Hopper.")
     parser.add_argument("model", type=Path, help="caminho para o model.zip")
     parser.add_argument("--variant", default="original", choices=list(VARIANTS))
     parser.add_argument("--episodes", type=int, default=3)
     parser.add_argument("--seed", type=int, default=10_000, help="seed do primeiro episódio")
     args = parser.parse_args()
 
-    model = SAC.load(args.model, device="cpu")
+    model = load_model(args.model)
     env = make_env(args.variant, render_mode="human")
     for i in range(args.episodes):
         m = run_episode(model, env, args.seed + i)

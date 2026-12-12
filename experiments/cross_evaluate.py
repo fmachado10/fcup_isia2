@@ -9,7 +9,7 @@ diferentes, o original e a weak_knee:
   episódios que no original; entra como agente, mas não como ambiente;
 - a no_velocities tem uma observação de 5 valores, que os outros modelos não aceitam.
 
-Cada modelo é o model.zip de runs/final/, avaliado em 20 episódios por ambiente, com as
+Cada modelo é o model.zip de runs/final/ (só SAC), avaliado em 20 episódios por ambiente, com as
 seeds de avaliação de `hopper_rl.evaluate`. Em cada ambiente, a referência dos testes de
 Welch é o agente treinado nesse ambiente, e a correção de Bonferroni conta as duas
 comparações feitas em cada um.
@@ -30,9 +30,9 @@ from pathlib import Path
 
 import pandas as pd
 import torch
-from stable_baselines3 import SAC
 
 from analyse import METRICS, summarise, welch_tests
+from hopper_rl.algos import load_model
 from hopper_rl.evaluate import evaluate
 
 RUNS_DIR = Path("runs/final")
@@ -52,7 +52,7 @@ def evaluate_model(model_dir: Path) -> pd.DataFrame:
         pd.DataFrame: Uma linha por ambiente e episódio, com as métricas de `hopper_rl.evaluate`.
     """
     torch.set_num_threads(1)
-    model = SAC.load(model_dir / "model.zip", device="cpu")
+    model = load_model(model_dir / "model.zip")
     run_info = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
     frames = []
     for variant in EVALUATED_IN:

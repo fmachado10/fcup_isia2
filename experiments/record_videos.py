@@ -5,7 +5,8 @@ avaliamos o model.zip de cada seed em 10 episódios no ambiente do vídeo e fica
 de `original_return` mediano. O episódio gravado é o primeiro da avaliação (seed 10000),
 com a política determinística, como em `hopper_rl.evaluate`.
 
-Os GIF ficam em results/videos/<agente>_in_<ambiente>.gif, com uma imagem a cada 5 passos
+Os GIF ficam em results/videos/<agente>_in_<ambiente>.gif (com o algoritmo à frente, por exemplo
+td3_original_in_original.gif, nos agentes que não são do SAC), com uma imagem a cada 5 passos
 (0,04 s de simulação), o que dá 25 imagens por segundo em tempo real. Usamos GIF porque o
 imageio, que já vem com o gymnasium[mujoco], os escreve sem precisar do ffmpeg.
 
@@ -16,8 +17,9 @@ Uso (na raiz do repositório):
 from pathlib import Path
 
 import imageio.v3 as iio
-from stable_baselines3 import SAC
+from stable_baselines3.common.base_class import BaseAlgorithm
 
+from hopper_rl.algos import load_model
 from hopper_rl.envs import make_env
 from hopper_rl.evaluate import evaluate, run_episode
 
@@ -31,7 +33,11 @@ VIDEOS = [
     ("final", "no_velocities", "no_velocities"),
     ("final", "original", "weak_knee"),
     ("extension", "no_velocities_stack", "no_velocities_stack"),
+    ("td3", "original", "original"),
+    ("ppo", "original", "original"),
 ]
+# Grupos de runs/ treinados com outro algoritmo que não o SAC; o nome do GIF começa pelo grupo.
+OTHER_ALGO_GROUPS = ["td3", "ppo"]
 SCORE_EPISODES = 10
 EPISODE_SEED = 10_000
 FRAME_SKIP = 5
@@ -41,7 +47,7 @@ def seed_scores(seed_dirs: list[Path], variant: str) -> dict[str, float]:
     """`original_return` médio de cada modelo final em `SCORE_EPISODES` episódios da variante."""
     scores = {}
     for seed_dir in seed_dirs:
-        model = SAC.load(seed_dir / "model.zip", device="cpu")
+        model = load_model(seed_dir / "model.zip")
         scores[seed_dir.name] = evaluate(model, variant, SCORE_EPISODES)["original_return"].mean()
     return scores
 
@@ -52,11 +58,11 @@ def median_seed(scores: dict[str, float]) -> str:
     return ordered[(len(ordered) - 1) // 2]
 
 
-def record_gif(model: SAC, variant: str, path: Path) -> None:
+def record_gif(model: BaseAlgorithm, variant: str, path: Path) -> None:
     """Grava num GIF o episódio de avaliação com a seed `EPISODE_SEED`.
 
     Args:
-        model (SAC): Modelo treinado.
+        model (BaseAlgorithm): Modelo treinado.
         variant (str): Variante onde o episódio corre.
         path (Path): Ficheiro GIF a escrever.
     """
@@ -86,8 +92,9 @@ def main() -> None:
             print(f"Treinos em falta ou por acabar em {RUNS_DIR / group / trained_in}; salto este vídeo")
             continue
         seed = median_seed(seed_scores(seed_dirs, evaluated_in))
-        model = SAC.load(RUNS_DIR / group / trained_in / seed / "model.zip", device="cpu")
-        path = OUT_DIR / f"{trained_in}_in_{evaluated_in}.gif"
+        model = load_model(RUNS_DIR / group / trained_in / seed / "model.zip")
+        prefix = f"{group}_" if group in OTHER_ALGO_GROUPS else ""
+        path = OUT_DIR / f"{prefix}{trained_in}_in_{evaluated_in}.gif"
         record_gif(model, evaluated_in, path)
         # O mesmo episódio sem desenho, para as métricas: a seed e a política são as mesmas.
         env = make_env(evaluated_in)

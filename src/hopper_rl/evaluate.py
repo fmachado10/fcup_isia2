@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from stable_baselines3 import SAC
 
+from hopper_rl.algos import load_model
 from hopper_rl.envs import VARIANTS, make_env
 
 
@@ -83,14 +83,14 @@ def evaluate(model, variant: str, episodes: int, first_seed: int = 10_000) -> pd
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Avalia um modelo SAC numa variante do Hopper.")
+    parser = argparse.ArgumentParser(description="Avalia um modelo treinado numa variante do Hopper.")
     parser.add_argument("model", type=Path, help="caminho para o model.zip")
     parser.add_argument("--variant", default="original", choices=list(VARIANTS))
     parser.add_argument("--episodes", type=int, default=20)
     parser.add_argument("--out", type=Path, help="CSV onde guardar os resultados por episódio")
     args = parser.parse_args()
 
-    model = SAC.load(args.model, device="cpu")
+    model = load_model(args.model)
     df = evaluate(model, args.variant, args.episodes)
     print(df.describe().loc[["mean", "std", "min", "max"]].round(2).to_string())
     print(f"Quedas: {df['fell'].sum()}/{len(df)}")
