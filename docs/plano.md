@@ -357,7 +357,63 @@ Testes, todos aos 1 milhão de passos; os valores aos 300 mil passos são só de
 
 ### Resultados
 
-Por preencher: os treinos foram lançados a 12/12 e devem acabar na madrugada de 13/12.
+Os 24 treinos acabaram a 12/12, sem ser preciso o corte das 10h: os do PPO entre as 13h05 e
+as 14h24 e os do TD3 entre as 14h25 e as 23h44. Com 6 em paralelo, cada treino do PPO levou
+entre 34 e 39 minutos e cada um do TD3 entre 4 h e 5 h 10 (o segundo grupo de 6 foi mais
+rápido do que o primeiro).
+
+Todos os valores usam as seeds 1 a 3 dos três algoritmos, por isso os do SAC são um pouco
+diferentes dos da secção 9, que usa 5 seeds. Como antes, cada valor é a média das 3 últimas
+avaliações de cada treino, com IC a 95 %. Fonte: `results/algos/1m/` e `results/algos/300k/`
+(`summary.md`, `welch.md`, `retention.md` e `curves_by_variant.png`) e, para os testes dentro
+de cada algoritmo, `results/td3/welch.md` e `results/ppo/welch.md`. A energia por metro e a
+velocidade foram calculadas a partir dos mesmos `eval.csv` (média ± desvio padrão entre seeds).
+
+Aos 1 milhão de passos, o `original_return` e, entre parênteses, a percentagem de episódios
+com queda:
+
+| Variante | SAC | TD3 | PPO |
+|---|---|---|---|
+| `original` | 3365 ± 559 (14 %) | 2657 ± 1938 (36 %) | 1888 ± 885 (84 %) |
+| `energy_penalty` | 2914 ± 1821 (28 %) | 3374 ± 358 (0 %) | 2146 ± 2204 (56 %) |
+| `weak_knee` | 2998 ± 895 (20 %) | 3340 ± 151 (0 %) | 1945 ± 3178 (73 %) |
+| `no_velocities` | 265 ± 120 (100 %) | 267 ± 117 (100 %) | 809 ± 1129 (100 %) |
+
+Valores p do teste de Welch do TD3 e do PPO contra o SAC, no `original_return` (a negrito,
+os significativos com a correção de Bonferroni, p < 0,025):
+
+| Variante | TD3 contra SAC | PPO contra SAC |
+|---|---|---|
+| `original` | 0,25 | **0,006** |
+| `energy_penalty` | 0,39 | 0,31 |
+| `weak_knee` | 0,24 | 0,29 |
+| `no_velocities` | 0,97 | 0,17 |
+
+Dentro do TD3 e do PPO, nenhuma variante difere significativamente do original, em nenhuma
+métrica (p < 0,017). Os valores p mais baixos são os da `no_velocities`: no TD3, 0,033 no
+`original_return`, 0,027 na distância e 0,033 na energia; no PPO, 0,034 no `original_return`
+e 0,022 na distância.
+
+Retenção (o `original_return` da variante a dividir pelo do original, com o mesmo algoritmo)
+aos 1 milhão de passos e, entre parênteses, aos 300 mil:
+
+| Variante | SAC | TD3 | PPO |
+|---|---|---|---|
+| `energy_penalty` | 0,87 (0,64) | 1,27 (1,33) | 1,14 (0,70) |
+| `weak_knee` | 0,89 (0,59) | 1,26 (0,40) | 1,03 (1,65) |
+| `no_velocities` | 0,08 (0,08) | 0,10 (0,14) | 0,43 (0,27) |
+
+Aos 300 mil passos, no original, o `original_return` é 3149 ± 737 com o SAC, 1769 ± 1258
+com o TD3 e 1546 ± 2670 com o PPO.
+
+Leitura:
+
+- **H1, eficiência de amostras: confirma-se só em parte.** Aos 300 mil passos, no original, o SAC está bem acima do PPO, mas o TD3 fica quase ao mesmo nível do PPO, e a melhor seed do PPO (2787) passa as três do TD3. Aos 1 milhão, o PPO continua abaixo, e é a única diferença significativa entre algoritmos (1888 contra 3365 do SAC, p = 0,006). A diferença para o SAC quase não diminui (de 1602 para 1477), e a diferença para o TD3 aumenta. As curvas mostram uma coisa que a hipótese não previa: até cerca dos 150 mil passos o PPO sobe tão depressa como o SAC, e depois fica perto dos 2000, com grandes oscilações entre avaliações. No fim, anda à mesma velocidade que o SAC (2,55 ± 0,07 contra 2,51 ± 0,04 m/s), mas cai em 84 % dos episódios, em média ao fim de 533 passos. Neste ambiente, o problema do PPO não foi tanto aprender devagar, mas ficar num nível mais baixo e instável.
+- **H2, `no_velocities`: confirma-se.** Com os três algoritmos, todas as seeds caem em todos os episódios das últimas avaliações. Dentro do TD3 e do PPO o teste não é significativo, ao contrário do SAC com 5 seeds (secção 9): com 3 seeds e a dispersão do original destes algoritmos, o teste tem pouca potência, mas a falha vê-se em cada treino. Não esperávamos que o PPO chegasse mais longe do que os outros dois: 809 contra 265 do SAC e 267 do TD3 (retenção de 0,43 contra 0,08 e 0,10), com episódios de 332 passos em média, contra cerca de 130, e uma curva que ainda sobe no fim do treino. A diferença para o SAC não é significativa (p = 0,17) e varia muito entre seeds (406, 718 e 1302). A melhor seed fica acima da média da extensão com o SAC (1021, secção 11), sem memória nenhuma. Isto não muda a conclusão, porque nenhum aprende a andar sem cair, mas mostra que o nível a que cada um fica depende do algoritmo: dizer que é só um problema da observação é uma explicação incompleta. Não testámos a razão.
+- **H3, `energy_penalty` e `weak_knee`: não se confirma.** Aos 300 mil passos, o efeito não vai no mesmo sentido nos três. Com o SAC, as duas variantes estão atrasadas em relação ao original, como na secção 8; com o TD3, só a `weak_knee` está atrasada (a curva fica perto dos 300 até cerca dos 250 mil passos), e a `energy_penalty` vai à frente do original; com o PPO é ao contrário. Com 3 seeds e IC tão largos, estas diferenças podem ser só variação entre seeds. Aos 1 milhão, nenhum algoritmo mostra diferença significativa entre estas variantes e o original, e o atraso que esperávamos no PPO não aparece (retenções de 1,14 e 1,03). A parte da energia confirma-se nos três, sem teste: na `energy_penalty`, a energia por metro desce de 44 ± 2 para 32 ± 3 com o SAC (−27 %), de 70 ± 3 para 46 ± 2 com o TD3 (−33 %) e de 82 ± 15 para 38 ± 12 com o PPO (−53 %). Na energia por episódio, a descida só é significativa com o SAC e 5 seeds (secção 9).
+- **TD3 contra SAC: parecidos aos 1 milhão de passos, com diferenças pelo caminho.** Nenhuma diferença é significativa (p entre 0,24 e 0,97). A média mais baixa do TD3 no original vem de uma seed: as seeds 1 e 2 ficam em 3176 e 3037, perto do SAC, e a seed 3 em 1760, com quedas em 97 % dos episódios das últimas avaliações. Na `energy_penalty` e na `weak_knee`, o TD3 é o mais regular dos três: nenhuma das 6 seeds cai nas últimas avaliações, e os IC são os mais estreitos. Não prevíamos duas diferenças. O TD3 gasta mais energia por metro do que o SAC (70 contra 44 no original, a 2,34 ± 0,22 contra 2,51 ± 0,04 m/s), e não testámos porquê. Também aprende mais devagar no original e na `weak_knee` (aos 300 mil passos, 1769 contra 3149 e 705 contra 1841). No original, o Welch aos 300 mil passos dá p = 0,023, mas, como fixámos antes, os valores aos 300 mil passos são só descritivos.
+- **Eficácia e adequação ao ambiente.** Por passo de treino, o SAC é o mais eficaz no original, aos 300 mil e aos 1 milhão de passos, e é também o único afinado (secção 15). O TD3 chega a valores parecidos aos 1 milhão de passos e é mais rápido por passo (114 contra 71 passos/s), mas demorou mais a arrancar no original e na `weak_knee`. O PPO é de longe o mais barato: um treino de 1 milhão de passos levou cerca de 35 minutos, contra 4 a 5 horas do TD3 e 8 a 9,5 do SAC (secção 7, noutros dias). Em contrapartida, fica abaixo e cai na maior parte dos episódios. Se o recurso escasso forem as interações com o ambiente, como num robô real, os dois off-policy são os mais adequados. Se for o tempo de computador num simulador rápido, o PPO podia correr muito mais passos ou seeds no mesmo tempo; não o testámos. O PPO corre sem `VecNormalize`, que costuma ajudá-lo no MuJoCo, por isso parte da diferença pode vir daí.
+- **O efeito das alterações depende do algoritmo?** Em parte. Com os três algoritmos, a `no_velocities` impede o agente de andar sem cair, e a `energy_penalty` reduz a energia por metro. Nenhum dos três piora significativamente com a `energy_penalty` ou com a `weak_knee` aos 1 milhão de passos. O que muda de algoritmo para algoritmo é o atraso a meio do treino e o nível a que cada um fica na `no_velocities`, e, com 3 seeds, não conseguimos separar a primeira destas diferenças da variação entre seeds.
 
 ## 14. Estado
 
@@ -365,7 +421,7 @@ Por preencher: os treinos foram lançados a 12/12 e devem acabar na madrugada de
 |---|---|---|
 | 1 | Escolher o ambiente, identificar e implementar alterações | Feito: 3 variantes implementadas como wrappers e testadas |
 | 2 | Algoritmos, agente, afinação de hiperparâmetros documentada | Feito: SAC integrado; afinação com 21 treinos e escolha da base pelo critério fixado antes; comparação preliminar das 4 variantes (12 treinos). TD3 e PPO acrescentados a 12/12, sem afinação (secção 13) |
-| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Feito: treinos finais (20 treinos de 1M passos) e testes de Welch (secção 9), avaliação cruzada (secção 10), vídeos (secção 12) e slides (`slides/`). Extensão com 5 treinos de 1M passos (secção 11). Em curso: 24 treinos de 1M passos do TD3 e do PPO (secção 13); faltam os resultados e os slides novos |
+| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Feito: treinos finais (20 treinos de 1M passos) e testes de Welch (secção 9), avaliação cruzada (secção 10), vídeos (secção 12) e slides (`slides/`). Extensão com 5 treinos de 1M passos (secção 11). Comparação dos três algoritmos, com 24 treinos de 1M passos do TD3 e do PPO (secção 13). Faltam os slides com os três algoritmos |
 
 ## 15. Limitações conhecidas
 
@@ -377,9 +433,10 @@ Por preencher: os treinos foram lançados a 12/12 e devem acabar na madrugada de
 - Os resultados finais usam a média das 3 últimas avaliações e a avaliação cruzada usa o modelo final. Como a política ainda muda no fim do treino, os dois métodos dão valores um pouco diferentes para o mesmo agente (secção 10).
 - A extensão usa só 4 observações, 1 milhão de passos e os hiperparâmetros afinados para a observação com velocidades. Não sabemos quanto mais recuperaria com mais observações, mais passos ou uma afinação própria (secção 11).
 - Só o SAC foi afinado. O TD3 e o PPO usam os valores dos artigos, com o que é comum igualado ao SAC (secção 13). Parte de uma diferença entre algoritmos pode vir de uma configuração melhor ou pior para este ambiente, e não do algoritmo.
-- O TD3 e o PPO têm 3 seeds, contra 5 do SAC; os testes entre algoritmos só detetam diferenças muito grandes.
+- O TD3 e o PPO têm 3 seeds, contra 5 do SAC; os testes entre algoritmos só detetam diferenças muito grandes. Dentro do TD3 e do PPO nenhuma diferença foi significativa, nem a da `no_velocities`, que se vê em todos os treinos (secção 13).
 - O PPO corre sem `VecNormalize`, que costuma ajudá-lo no MuJoCo.
-- A avaliação cruzada e a extensão só foram feitas com o SAC.
+- A avaliação cruzada, a extensão e os vídeos só foram feitos com o SAC.
+- Não sabemos porque é que o PPO fica acima dos outros dois na `no_velocities` nem porque é que o TD3 gasta mais energia por metro do que o SAC (secção 13).
 
 ## Referências
 

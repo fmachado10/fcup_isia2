@@ -203,8 +203,8 @@ python experiments/run_experiments.py td3 --seeds 1 2 3 --timesteps 1000000 --wo
 - [x] Regressão do SAC: `eval.csv` igual
 - [x] Corte aos 300 mil passos verificado no TD3 e no PPO
 - [x] `pytest` completo e `ruff check` sem erros
-- [ ] 24 treinos novos com `model.zip` (`runs/ppo/`, `runs/td3/`), ou o corte das 10h aplicado e escrito
-- [ ] `results/ppo/`, `results/td3/`, `results/algos/1m/`, `results/algos/300k/` e `results/algos/speed.csv`
-- [ ] Secção nova no `plano.md`, com o pré-registo escrito antes dos resultados do TD3, e depois os resultados e a leitura
+- [x] 24 treinos novos com `model.zip` (`runs/ppo/`, `runs/td3/`), ou o corte das 10h aplicado e escrito
+- [x] `results/ppo/`, `results/td3/`, `results/algos/1m/`, `results/algos/300k/` e `results/algos/speed.csv`
+- [x] Secção nova no `plano.md`, com o pré-registo escrito antes dos resultados do TD3, e depois os resultados e a leitura
 - [x] README, `CLAUDE.md` e `hiperparametros.md` atualizados
-- [ ] Commits feitos
+- [x] Commits feitos
