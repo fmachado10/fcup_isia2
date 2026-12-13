@@ -138,5 +138,5 @@ Cerca de 6 h no total, das quais cerca de 2 h 30 podem ser feitas enquanto o TD3
 - [ ] `guiao.md` com até cerca de 1150 palavras e dois ensaios abaixo de 10 min
 - [x] `perguntas-respostas.md` atualizado
 - [x] Docstrings em falta acrescentadas; `pytest` completo e `ruff check` sem erros
-- [ ] ZIP criado, extraído numa pasta nova, instalado e testado
+- [x] ZIP criado, extraído numa pasta nova, instalado e testado
 - [ ] ZIP submetido
