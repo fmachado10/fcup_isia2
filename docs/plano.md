@@ -428,7 +428,7 @@ Leitura:
 |---|---|---|
 | 1 | Escolher o ambiente, identificar e implementar alterações | Feito: 3 variantes implementadas como wrappers e testadas |
 | 2 | Algoritmos, agente, afinação de hiperparâmetros documentada | Feito: SAC integrado; afinação com 21 treinos e escolha da base pelo critério fixado antes; comparação preliminar das 4 variantes (12 treinos). TD3 e PPO acrescentados a 12/12, sem afinação (secção 13) |
-| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Feito: treinos finais (20 treinos de 1M passos) e testes de Welch (secção 9), avaliação cruzada (secção 10), vídeos (secção 12) e slides (`slides/`). Extensão com 5 treinos de 1M passos (secção 11). Comparação dos três algoritmos, com 24 treinos de 1M passos do TD3 e do PPO (secção 13). Faltam os slides com os três algoritmos |
+| 3 | Treino e avaliação com várias seeds, comparação com o original, apresentação | Feito: treinos finais (20 treinos de 1M passos) e testes de Welch (secção 9), avaliação cruzada (secção 10), vídeos (secção 12) e slides (`slides/`). Extensão com 5 treinos de 1M passos (secção 11). Comparação dos três algoritmos, com 24 treinos de 1M passos do TD3 e do PPO (secção 13). Slides refeitos com os três algoritmos, na estrutura do enunciado (10 principais e 10 de reserva) |
 
 ## 15. Limitações conhecidas
 

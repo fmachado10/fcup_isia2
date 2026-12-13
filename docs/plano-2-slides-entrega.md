@@ -131,12 +131,12 @@ Cerca de 6 h no total, das quais cerca de 2 h 30 podem ser feitas enquanto o TD3
 ## Lista de conclusão
 
 - [x] ID do grupo confirmado (PL2_WG09) e no README
-- [ ] ID do grupo no slide 1
-- [ ] PDF com 10 slides principais na ordem do enunciado e até 10 de reserva
-- [ ] Todos os números conferidos com `results/`
-- [ ] Nenhum texto fala ainda de um só algoritmo
+- [x] ID do grupo no slide 1
+- [x] PDF com 10 slides principais na ordem do enunciado e até 10 de reserva
+- [x] Todos os números conferidos com `results/`
+- [x] Nenhum texto fala ainda de um só algoritmo
 - [ ] `guiao.md` com até cerca de 1150 palavras e dois ensaios abaixo de 10 min
-- [ ] `perguntas-respostas.md` atualizado
-- [ ] Docstrings em falta acrescentadas; `pytest` completo e `ruff check` sem erros
+- [x] `perguntas-respostas.md` atualizado
+- [x] Docstrings em falta acrescentadas; `pytest` completo e `ruff check` sem erros
 - [ ] ZIP criado, extraído numa pasta nova, instalado e testado
 - [ ] ZIP submetido
