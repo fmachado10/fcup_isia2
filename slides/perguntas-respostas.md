@@ -28,6 +28,12 @@ R: Por passo: a velocidade para a frente, mais 1 por estar de pé, menos 0,001 v
 **P: Quando acaba um episódio? Qual a diferença entre terminated e truncated?**
 R: `terminated` quando o Hopper deixa de estar "healthy": o tronco desce abaixo de 0,7 m, inclina mais de 0,2 rad, ou um valor do estado sai de [−100, 100]. `truncated` quando chega aos 1000 passos ainda de pé. É por isso que contamos uma queda como `terminated` (`evaluate.py`).
 
+**P: Como classificam o ambiente, com as propriedades dadas nas aulas?**
+R: Totalmente observável, de um só agente, determinístico (o MuJoCo não tem ruído; só a pose inicial é sorteada no `reset`), sequencial, estático (o simulador espera pela ação) e contínuo nos estados e nas ações. O agente não conhece a dinâmica, por isso os três algoritmos são model-free. Na `no_velocities` passa a parcialmente observável (ISIA_2; plano.md, secção 2).
+
+**P: É um MDP? E sem a posição x?**
+R: É. A observação tem a propriedade de Markov, porque a posição x, a única parte do estado que fica de fora, não influencia a dinâmica nem a recompensa. Sem as velocidades deixa de ser: na `no_velocities`, o problema é um POMDP (plano.md, secções 2 e 3).
+
 ## 2. Alterações
 
 **P: Porque três alterações e não uma?**
@@ -43,10 +49,13 @@ R: Por raciocínio, não por calibração. O custo original (0,001) é tão pequ
 R: Parado ganha no máximo 1 por passo (o bónus) e, para se equilibrar, ainda gasta algum binário. A andar ganha também a velocidade, cerca de 2,5 m/s, e a penalização do agente treinado fica muito abaixo disso: nos treinos finais do SAC, o `return` da variante (3021) é só 2 % menor do que o `original_return` (3079) (`results/final/summary.csv`).
 
 **P: Porque é que tirar as velocidades é tão grave?**
-R: Sem velocidades, duas situações com a mesma pose mas a moverem-se de forma diferente parecem iguais. O agente não sabe se está a cair nem a que velocidade vai. As redes dos três algoritmos não têm memória, por isso não conseguem estimar a velocidade a partir das observações anteriores. O problema passa a ser parcialmente observável.
+R: Sem velocidades, duas situações com a mesma pose mas a moverem-se de forma diferente parecem iguais. O agente não sabe se está a cair nem a que velocidade vai. As redes dos três algoritmos não têm memória, por isso não conseguem estimar a velocidade a partir das observações anteriores. O problema passa de MDP a POMDP, e a política é um agente reativo simples (ISIA_2): decide só com a perceção atual, o que só funciona bem quando o ambiente é totalmente observável.
 
 **P: O agente da `weak_knee` sabe que o joelho está fraco?**
 R: Não. O espaço de ações é o mesmo e o agente continua a pedir valores em [−1, 1]; o wrapper multiplica o do joelho por 0,5 antes de chegar ao simulador. O agente só o descobre pelas consequências. É a alteração "às ações do agente" que o enunciado pede (slide 5).
+
+**P: A `weak_knee` é mesmo uma alteração às ações? O espaço de ações não muda.**
+R: Muda o efeito das ações, não o espaço. Na dinâmica do MDP, p(s′, r | s, a), a `weak_knee` muda a distribuição de s′ para a mesma ação a; a `energy_penalty` muda r e a `no_velocities` muda o que o agente observa (ISIA_8; plano.md, secção 3). Pusemo-la no slide das ações porque é aplicada sobre a ação pedida, com um `ActionWrapper`, antes de chegar ao simulador.
 
 **P: Porque 50 %?**
 R: Para ser uma limitação clara sem tornar o salto impossível. Os treinos preliminares confirmaram que o agente consegue avançar com este valor (plano.md, secção 8). Não testámos outros valores.
@@ -60,7 +69,13 @@ R: Há testes em `tests/test_wrappers.py`: a `energy_penalty` subtrai exatamente
 R: As ações do Hopper são contínuas e o DQN só aceita ações discretas. Discretizar os 3 motores com um wrapper (por exemplo 3 níveis por motor, 27 ações) seria possível, mas afastava a comparação do Hopper original e não cabia no prazo; fica no trabalho futuro. Escolhemos o SAC e o TD3, off-policy, que reaproveitam a experiência num replay buffer, e o PPO, on-policy, que não a reaproveita (plano.md, secção 13).
 
 **P: O SAC e o TD3 contam como famílias diferentes?**
-R: Não pela taxonomia da OpenAI (Achiam, 2018): os dois ficam entre a otimização da política e o Q-learning. O enunciado diz "de preferência", e justificámos a escolha pela diferença que isolam: o SAC tem uma política estocástica com entropia máxima, o TD3 uma política determinística com ruído para explorar. O PPO é o algoritmo de outro ramo. O DDPG não acrescentava um ramo (o TD3 é a sua versão corrigida) e o A2C é do mesmo ramo do PPO.
+R: Não pela taxonomia da OpenAI (Achiam, 2018): os dois ficam entre a otimização da política e o Q-learning. Mas, com ações contínuas, o SB3 base só cobre dois ramos: o A2C e o PPO de um lado, o DDPG, o TD3 e o SAC do outro. Três algoritmos obrigam a repetir um ramo, a não ser que se discretizem as ações para o DQN. Dentro do ramo repetido, escolhemos o TD3 pela diferença que isola: o SAC tem uma política estocástica com entropia máxima, o TD3 uma política determinística com ruído para explorar. O DDPG não acrescentava nada (o TD3 é a sua versão corrigida) e o A2C é do mesmo ramo do PPO (plano.md, secção 13).
+
+**P: Pela classificação das aulas (value-based, policy-based, actor-critic), de que tipo são?**
+R: Os três são actor-critic: aprendem uma política (o ator) e uma função de valor (o crítico). O que os separa é a forma de usar a experiência. O PPO é on-policy, como o SARSA, e só aprende com dados da política atual. O SAC e o TD3 são off-policy, como o Q-learning, e usam o replay buffer e as redes alvo que vimos nas aulas com o DQN (ISIA_8; plano.md, secção 13).
+
+**P: Como exploram os três?**
+R: O SAC maximiza a recompensa mais a entropia da política; o coeficiente de entropia, ajustado automaticamente, faz o papel da temperatura da seleção softmax das aulas. O TD3 tem uma política determinística e explora com ruído gaussiano somado à ação, o equivalente contínuo de perturbar a ação gulosa. O PPO explora com a própria política estocástica (uma gaussiana). Na avaliação não há exploração (`deterministic=True`), o que corresponde à política gulosa.
 
 **P: Porque é o SAC o algoritmo principal?**
 R: Foi o primeiro que escolhemos, quando o enunciado pedia um só algoritmo. É off-policy e por isso precisa de menos passos de simulação do que o PPO, o que conta num simulador pesado, e ajusta sozinho o coeficiente de entropia (Haarnoja et al., 2018). Por isso é o único afinado e o único com 5 seeds, avaliação cruzada e extensão.
@@ -234,7 +249,7 @@ R: Só em parte. Esperávamos recuperar grande parte do desempenho e recuperámo
 R: Não testámos. No vídeo, salta para a frente a boa velocidade, mas inclina-se e baixa o tronco a cada salto até sair da zona saudável. Temos duas hipóteses: a curva ainda sobe no fim do treino, por isso com mais passos melhoraria um pouco; e os hiperparâmetros foram afinados para a observação com velocidades, enquanto aqui a rede tem de aprender a estimá-las a partir das diferenças entre posições.
 
 **P: Porque não usaram uma rede recorrente (LSTM)?**
-R: O SB3 base não tem SAC recorrente (o `RecurrentPPO` está no `sb3-contrib` e é outro algoritmo). Juntar observações dá memória curta sem mudar de algoritmo, e assim a comparação com os outros treinos de SAC continua justa.
+R: A extensão foi feita com o SAC, e o SB3 não tem SAC recorrente. Juntar observações dá uma memória curta sem mudar de algoritmo, e assim a comparação com os outros treinos do SAC continua justa. Agora que o PPO também faz parte do trabalho, o teste mais direto seria o `RecurrentPPO` do `sb3-contrib` (o PPO com uma LSTM, que aparece na tabela de algoritmos do tutorial do SB3 das aulas) contra o nosso PPO na `no_velocities`: o mesmo algoritmo, com e sem memória. Não o fizemos por falta de tempo; fica para trabalho futuro. Em termos das aulas, seria passar de um agente reativo simples para um agente com estado interno (ISIA_2).
 
 ## 10. Vídeos
 

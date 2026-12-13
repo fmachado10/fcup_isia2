@@ -29,14 +29,27 @@ hiperparâmetros em [docs/hiperparametros.md](docs/hiperparametros.md).
 
 O algoritmo de cada treino vem da chave `algo` do ficheiro de configuração (secção 13 do plano).
 
-## Instalação (Windows, PowerShell)
+## Instalação
 
-É preciso Python 3.11 a 3.14. O PyTorch instala-se primeiro, na versão só de CPU (ver docs/plano.md, secção 7).
+É preciso Python 3.12 a 3.14: o `numpy==2.5.5` de `requirements.txt` já não suporta o 3.11. O PyTorch
+instala-se primeiro, na versão só de CPU (ver docs/plano.md, secção 7). Testámos a instalação com
+Python 3.13 em Windows e em macOS; em Linux não a testámos.
+
+Windows (PowerShell):
 
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+```
+
+macOS e Linux (no macOS, o PyTorch do PyPI já é só de CPU, por isso dispensa o `--index-url`):
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # no macOS: pip install torch==2.15.0
 pip install -r requirements.txt
 ```
 

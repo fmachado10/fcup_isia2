@@ -27,6 +27,14 @@ Um robô 2D de uma perna (tronco, coxa, perna e pé) tem de avançar para a fren
 | Recompensa por passo | velocidade para a frente + 1 (por estar de pé) − 0,001 × soma dos binários ao quadrado |
 | Fim do episódio | cai (tronco abaixo de 0,7 m ou inclinado mais de 0,2 rad) ou chega aos 1000 passos |
 
+Pelas propriedades de ambientes dadas nas aulas (ISIA_2; Russell e Norvig, 2022), o Hopper
+original é totalmente observável, de um só agente, determinístico (o MuJoCo não tem ruído; só a
+pose inicial é sorteada no `reset`), sequencial, estático (o simulador espera pela ação do
+agente) e contínuo nos estados e nas ações. O agente não conhece a dinâmica, e por isso os três
+algoritmos são model-free. A observação tem a propriedade de Markov: a posição x, a única parte
+do estado que fica de fora, não influencia a dinâmica nem a recompensa. O problema é, portanto,
+um MDP (Sutton e Barto, 2018, cap. 3).
+
 Porquê o Hopper:
 
 - O enunciado refere simulações robóticas, e o professor aprovou o MuJoCo, desde que nos concentremos no ambiente do Gymnasium e usemos wrappers.
@@ -47,6 +55,12 @@ observado tenha uma só causa.
 | `no_velocities` | espaço de estados | a observação perde as 6 velocidades e fica com as 5 posições | |
 | `weak_knee` | desafio adicional | o motor do joelho só aplica 50 % do binário pedido | `strength = 0.5` |
 
+No formalismo das aulas, um MDP fica definido pela dinâmica p(s′, r | s, a) (ISIA_8; Sutton e
+Barto, 2018). Cada variante mexe numa peça diferente. A `energy_penalty` muda r. A `weak_knee`
+muda a distribuição de s′ para a mesma ação a, sem mudar o espaço de ações. A `no_velocities`
+não muda a dinâmica, mas o agente deixa de observar o estado completo, e o problema passa de
+MDP a POMDP.
+
 **`energy_penalty`.** O custo de controlo original (0,001) é tão pequeno que o agente quase o
 ignora. Ao multiplicá-lo por 100, a penalização chega a 0,3 por passo com os motores no
 máximo. Isto é uma fração relevante do bónus de 1 por estar de pé, mas não torna preferível
@@ -55,7 +69,9 @@ Hipótese: o agente aprende um andar que gasta menos energia, talvez à custa de
 
 **`no_velocities`.** Sem velocidades, o agente vê duas situações com a mesma pose mas a
 mover-se de forma diferente como se fossem iguais, e o problema passa a ter observação
-parcial. A rede do SAC não tem memória, por isso não consegue estimar as velocidades a
+parcial (um POMDP). A rede do SAC não tem memória: é um agente reativo simples (ISIA_2), que
+escolhe a ação só a partir da perceção atual, e um agente assim só funciona bem quando o
+ambiente é totalmente observável. Não consegue, por isso, estimar as velocidades a
 partir de observações anteriores. Hipótese: aprende mais devagar, cai mais e fica com pior
 desempenho final. Se a diferença for grande, uma extensão natural é juntar as últimas
 observações com o wrapper `FrameStackObservation` do Gymnasium e ver quanto se recupera
@@ -218,7 +234,9 @@ A `no_velocities` falhou porque a política não tem memória (secção 9). A ex
 essa explicação: o ambiente é o mesmo, mas a política passa a receber as últimas 4
 observações juntas, com o wrapper `FrameStackObservation` do Gymnasium. A entrada da rede
 passa de 5 para 20 valores (4 × 5 posições). Chamamos a esta configuração
-`no_velocities_stack`.
+`no_velocities_stack`. Nos termos das aulas, o agente passa a ter um estado interno construído
+a partir do histórico de perceções: é o "agent state" do ISIA_8 e, de forma rudimentar, o
+agente reativo baseado em modelo do ISIA_2.
 
 Não é uma quarta alteração ao ambiente, mas uma forma de o agente lidar com a `no_velocities`.
 Por isso fica num grupo à parte (`runs/extension/`), e os testes da secção 9, com a correção
@@ -304,9 +322,19 @@ vermos qualquer resultado do TD3 ou do PPO.
 | TD3 | o mesmo do SAC | determinística, com ruído gaussiano para explorar | off-policy | sucessor do DDPG, que corrige a sobrestimação dos valores Q (Fujimoto et al., 2018); ao lado do SAC, isola o efeito de uma política estocástica contra uma determinística |
 | PPO | otimização da política | estocástica | on-policy | outro ramo (Schulman et al., 2017); como não reaproveita a experiência, mede quanto custa não ter replay buffer |
 
-O SAC e o TD3 ficam no mesmo ramo da taxonomia. O enunciado diz "de preferência", e a escolha
-justifica-se pelas diferenças entre política estocástica e determinística e entre as formas de
-explorar. Descartámos:
+O SAC e o TD3 ficam no mesmo ramo da taxonomia. Com ações contínuas, os algoritmos do SB3 base
+só cobrem dois ramos: o A2C e o PPO na otimização da política, e o DDPG, o TD3 e o SAC entre
+esta e o Q-learning. Três algoritmos obrigam, por isso, a repetir um ramo, a não ser que as
+ações sejam discretizadas para o DQN. Dentro do ramo repetido, a escolha do TD3 justifica-se
+pelas diferenças entre política estocástica e determinística e entre as formas de explorar.
+
+Na classificação das aulas (value-based, policy-based e actor-critic; ISIA_8), os três são
+actor-critic: aprendem uma política (o ator) e uma função de valor (o crítico). O que os separa
+é a forma de usar a experiência. O PPO é on-policy, como o SARSA, e só aprende com dados
+recolhidos pela política atual. O SAC e o TD3 são off-policy, como o Q-learning, e usam o replay
+buffer e as redes alvo que as aulas apresentaram com o DQN.
+
+Descartámos:
 
 - **DQN** (Q-learning puro): exige ações discretas. Discretizar os 3 motores com um wrapper (por exemplo 3 níveis por motor, 27 ações) seria possível, mas afastava a comparação do Hopper original e não cabia no prazo. Fica para trabalho futuro.
 - **DDPG**: o TD3 é a sua versão corrigida, e ter os dois não acrescenta um ramo.
@@ -338,6 +366,7 @@ comparações entre algoritmos usam as seeds comuns aos três (1 a 3).
 
 - **Porquê 1 milhão e não 300 mil passos.** Os nossos resultados mostram que 300 mil passos enganam: com o SAC, a `energy_penalty` e a `weak_knee` pareciam muito piores do que o original aos 300 mil passos (cerca de dois terços de quedas) e ficaram perto dele aos 1 milhão (secções 8 e 9). Comparar algoritmos só aos 300 mil passos mediria sobretudo a velocidade de aprendizagem, e não o efeito das alterações. Com 1 milhão, os três ficam comparáveis com os resultados principais do SAC, e é também o orçamento do artigo do PPO para o MuJoCo.
 - **Porquê 3 seeds e não 5.** Com 5, o TD3 levaria cerca de 20 horas (estimativa), o que não cabia no prazo.
+- **Seeds 4 e 5 do TD3 e do PPO (decisão de 13/12).** O prazo de entrega é 14/12 às 23:59, o que deixa uma noite para os 16 treinos em falta (8 do TD3 e 8 do PPO), com os mesmos ficheiros de configuração e o mesmo comando (`--seeds 4 5`). Assim, os três algoritmos ficam com as 5 seeds do SAC. Decidimos isto depois de ver os resultados com 3 seeds (mais abaixo), e por isso fixamos já a regra, antes de ver os novos: os resultados com 5 seeds substituem os de 3 em todas as tabelas e slides, sejam quais forem; os testes e os limiares não mudam (Bonferroni para 3 comparações dentro de cada algoritmo e para 2 entre algoritmos); as comparações entre algoritmos passam a usar as seeds 1 a 5. Os resultados com 3 seeds ficam no histórico do git (commit `82c3fec`). Se os treinos do TD3 não acabarem até às 14h de 14/12, entregamos os resultados com 3 seeds e esta nota passa para as limitações.
 - **Um treino de 1 milhão de passos inclui o de 300 mil.** Nenhum hiperparâmetro dos três depende do total de passos (o learning rate e o `clip_range` são constantes), por isso, com a mesma seed, um treino mais longo é igual a um mais curto até onde este chega. Verificámos: no SAC, os `eval.csv` de `runs/final` são iguais aos de `runs/variants` até aos 300 mil passos, nas 4 variantes e nas seeds 1 a 3; no TD3 e no PPO, dois treinos de teste com a mesma seed, de 20 mil e de 30 mil passos, dão o mesmo `eval.csv` até aos 20 mil. Assim, a comparação aos 300 mil passos (eficiência de amostras) sai dos mesmos treinos, e, se os treinos não acabarem a tempo, podemos comparar no maior número de passos a que todos chegaram.
 - **Velocidade**, medida com `experiments/benchmark.py` (`results/algos/speed.csv`): SAC 71 passos/s, TD3 114 e PPO 835 (12/12; um treino sozinho, com 1 thread, sem avaliações, no Hopper original). Por passo, o PPO é cerca de 12 vezes mais rápido do que o SAC, e o TD3 cerca de 1,6 vezes. Com 6 treinos em paralelo e as avaliações, um treino de 1 milhão de passos do SAC levou cerca de 8 horas (secção 7); na mesma proporção, esperamos cerca de 5 horas para o TD3 e 1 hora para o PPO (estimativa). A adequação de cada algoritmo deve ter em conta os dois eixos: desempenho por passo e por hora de computador.
 
@@ -453,6 +482,7 @@ Leitura:
 - Henderson, P. et al. (2018). Deep Reinforcement Learning that Matters. AAAI.
 - Mnih, V. et al. (2015). Human-level control through deep reinforcement learning. Nature, 518, 529–533.
 - Raffin, A. et al. (2021). Stable-Baselines3: Reliable Reinforcement Learning Implementations. JMLR, 22(268).
+- Russell, S. e Norvig, P. (2022). Artificial Intelligence: A Modern Approach (4.ª ed.). Pearson.
 - Schulman, J., Wolski, F., Dhariwal, P., Radford, A. e Klimov, O. (2017). Proximal Policy Optimization Algorithms. arXiv:1707.06347.
 - Sutton, R. S. e Barto, A. G. (2018). Reinforcement Learning: An Introduction (2.ª ed.). MIT Press.
 - Todorov, E., Erez, T. e Tassa, Y. (2012). MuJoCo: A physics engine for model-based control. IROS.
