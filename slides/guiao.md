@@ -1,4 +1,4 @@
-# Guião da apresentação (Hopper + SAC, ISIA 2026/27)
+# Guião da apresentação (Hopper + SAC, TD3 e PPO, ISIA 2026/27, grupo PL2_WG09)
 
 Gerado a partir das notas do orador de `apresentacao.pptx`: o texto de cada slide é o mesmo das notas. Os números vêm de `results/` e de `docs/plano.md`.
 
@@ -6,75 +6,70 @@ Gerado a partir das notas do orador de `apresentacao.pptx`: o texto de cada slid
 
 | Orador | Slides | Tempo alvo |
 |---|---|---|
-| **B** (Francisco) | 1 | 0:25 |
-| **A** (Rodrigo) | 2 a 6 | 5:00 |
-| **B** (Francisco) | 7 a 12 | 4:35 |
-| | **Total** | **10:00** |
+| **B** (Francisco) | 1 | 0:20 |
+| **A** (Rodrigo) | 2 a 6 | 4:25 |
+| **B** (Francisco) | 7 a 10 | 4:20 |
+| | **Total** | **9:05** |
 
-- As falas têm 1252 palavras; a cerca de 130 palavras por minuto, um ritmo calmo, dão 9:38. O resto do tempo alvo é para as passagens e para deixar correr os vídeos (slides 9 a 11).
-- A passagem do A para o B é no fim do slide 6 (curvas de aprendizagem): o A apresenta o problema e o método, o B os resultados.
+- As falas têm 1146 palavras; a cerca de 130 palavras por minuto, um ritmo calmo, dão 8:49. O resto do tempo alvo é para as passagens e para deixar correr os GIF (slides 4 e 5). O limite do enunciado são 10 minutos.
+- A passagem do A para o B é no fim do slide 6 (algoritmos): o A apresenta o ambiente e o método, o B os resultados.
 - Os números das tabelas não precisam de ser lidos todos: basta o que está no título de cada slide.
-- Se o ensaio passar do tempo, cortar primeiro a frase sobre o porquê do Hopper (slide 2) e a explicação das duas seeds que não aprenderam (slide 4). Os slides de reserva (13 a 15) só se usam para responder a perguntas.
-- Perguntas prováveis e respostas em `perguntas-respostas.md`.
+- Ensaiar duas vezes com cronómetro, os dois juntos. Se passar de 9:30, cortar primeiro a frase sobre o porquê do Hopper (slide 2) e a dos algoritmos descartados e da afinação (slide 6).
+- Os slides de reserva (11 a 20) só se usam para responder a perguntas. Perguntas prováveis e respostas em `perguntas-respostas.md`.
 
 ---
 
-## Slide 1 · Hopper com três alterações, treinado com SAC · orador B (0:25)
+## Slide 1 · Hopper com três alterações, treinado com SAC, TD3 e PPO · orador B (0:20, 50 palavras)
 
-Bom dia. Somos o Rodrigo Dias e o Francisco Machado. No segundo trabalho pegámos no Hopper, um robô simulado do Gymnasium, alterámo-lo de três formas e treinámos um agente SAC em cada versão. Vamos mostrar as alterações, como escolhemos e afinámos o algoritmo, e o que mudou na aprendizagem e no desempenho. (passa ao Rodrigo)
+Bom dia. Somos o grupo PL2_WG09, o Rodrigo Dias e o Francisco Machado. Pegámos no Hopper, um robô simulado do Gymnasium, alterámo-lo de três formas e treinámos agentes de três algoritmos em cada versão: SAC, TD3 e PPO. O Rodrigo apresenta o ambiente e o método, e eu os resultados. (passa ao Rodrigo)
 
-## Slide 2 · O Hopper tem de avançar aos saltos sem cair, com 3 motores e 11 observações · orador A (0:55)
+## Slide 2 · Ambiente I: o Hopper é um robô de uma perna, e o agente vê 11 dos 12 valores do seu estado · orador A (0:50, 109 palavras)
 
-O Hopper é um robô de uma perna, em duas dimensões, com tronco, coxa, perna e pé. Controla três motores, na anca, no joelho e no tornozelo, e vê onze valores: a altura e quatro ângulos, e as seis velocidades. Ganha recompensa por avançar e por se manter de pé, e paga um custo de controlo muito pequeno. O episódio acaba quando cai ou aos mil passos. Escolhemos o Hopper porque o professor aprovou o MuJoCo com wrappers, porque é o robô mais barato de treinar, o que nos deixa usar mais seeds, e porque o ambiente devolve as parcelas da recompensa, o que nos permite medir sempre a recompensa original. A pergunta é esta: com o algoritmo fixo, o que muda quando alteramos a recompensa, o que o agente vê, ou o robô?
+O Hopper é um robô de uma perna, em duas dimensões, com tronco, coxa, perna e pé, ligados pela anca, pelo joelho e pelo tornozelo. O simulador descreve o estado com doze valores: seis posições e as seis velocidades correspondentes. O agente recebe onze. Das posições, vê a altura e o ângulo do tronco e os ângulos das três articulações; das velocidades, vê todas. Fica de fora a posição x, para a política não depender do sítio onde o robô está; a distância continua em info, e usamo-la como métrica. Escolhemos o Hopper por ser o robô MuJoCo mais barato de treinar, o que nos deixa usar mais seeds.
 
-## Slide 3 · Três alterações, uma por categoria do enunciado, cada uma num wrapper · orador A (1:05)
+## Slide 3 · Ambiente II: 3 binários como ações e uma recompensa com três parcelas, que medimos sempre · orador A (0:50, 109 palavras)
 
-Fizemos uma alteração por categoria do enunciado, e cada variante tem só uma, para o efeito ter uma só causa. Na recompensa, a energy_penalty multiplica por cem o custo de controlo, que no original é tão pequeno que o agente o ignora. Escolhemos o valor para pesar, mas sem tornar preferível ficar parado. Esperamos um andar mais económico, talvez mais lento. No espaço de estados, a no_velocities tira as seis velocidades: o agente vê a pose, mas não sabe como se está a mover. Como a rede do SAC não tem memória, esperamos que aprenda pior. No desafio, a weak_knee corta para metade a força do joelho, sem o agente saber. Todas são wrappers, como o professor recomendou: em baixo está o wrapper do joelho, que é uma linha de lógica. Há testes que confirmam que cada wrapper só muda o que diz.
+O agente controla três motores, na anca, no joelho e no tornozelo, com um binário entre menos um e um em cada. A recompensa de cada passo tem três parcelas: a velocidade para a frente, um bónus de um por continuar de pé, e um custo de controlo muito pequeno. O episódio acaba quando o robô cai, isto é, quando o tronco desce abaixo de 0,7 metros ou inclina demasiado, ou ao fim de mil passos, oito segundos de simulação. O ambiente devolve as três parcelas em info. Com elas calculamos o original_return, a recompensa do Hopper original, que é a nossa métrica principal mesmo quando mudamos a recompensa.
 
-## Slide 4 · Escolhemos o SAC e mantivemos a configuração base: nenhuma das 6 alternativas a superou · orador A (1:15)
+## Slide 4 · Alterações ao ambiente: penalizamos a energia na recompensa e tiramos as velocidades da observação · orador A (0:55, 120 palavras)
 
-Como as ações são contínuas, o DQN fica de fora. Escolhemos o SAC porque é off-policy: reaproveita a experiência num replay buffer e precisa de menos passos de simulação do que o PPO, o que conta num simulador pesado. Além disso ajusta sozinho o coeficiente de entropia. Para afinar, partimos dos valores do Stable-Baselines3 e mudámos um hiperparâmetro de cada vez: learning rate, gamma e o tamanho da rede. Fixámos o critério antes de ver os números: ganha o maior original_return médio e, em empate, fica a base. Ganhou a base. Três alternativas têm intervalos que se sobrepõem, por isso pela regra de desempate fica a base. O gamma de 0,98 é o único claramente pior: cai sempre. E duas configurações têm uma seed que quase não aprendeu, o que mostra a variância entre seeds e foi a razão para usarmos cinco seeds a seguir. Os mesmos hiperparâmetros servem para todas as variantes, para não misturar o efeito do ambiente com o da afinação.
+Fizemos uma alteração por categoria do enunciado, e cada variante tem só uma, para o efeito ter uma só causa. Todas são wrappers, como o professor recomendou. Na recompensa, a energy_penalty multiplica por cem o custo de controlo, que no original é tão pequeno que o agente o ignora. Com os motores no máximo tira 0,3 por passo, menos do que o bónus de estar de pé, por isso não compensa ficar parado. Esperamos um andar mais económico, talvez mais lento. No espaço de estados, a no_velocities tira as seis velocidades: o agente vê a pose, mas não sabe como se está a mover. Como as redes não têm memória, esperamos que aprenda pior. No vídeo, este agente cai logo.
 
-## Slide 5 · Comparamos as variantes com métricas que não dependem da recompensa de cada uma · orador A (0:50)
+## Slide 5 · Alterações às ações do agente: na weak_knee, o joelho só aplica metade do binário pedido · orador A (0:50, 119 palavras)
 
-Para comparar, usamos métricas que não dependem da recompensa de cada variante, porque a energy_penalty muda a recompensa. A principal é o original_return: a recompensa do Hopper original, que reconstruímos a partir das parcelas que o ambiente devolve. Juntamos a distância, a fração de quedas e a energia. Cada variante treinou com cinco seeds e um milhão de passos: vinte treinos, trinta e duas horas, seis em paralelo. O valor de cada treino é a média das três últimas avaliações, e comparamos cada variante com o original com o teste de Welch, com a correção de Bonferroni para as três comparações.
+A terceira alteração mexe nas ações. Na weak_knee, o motor do joelho só aplica metade do binário que o agente pede. O espaço de ações continua igual e o agente não é avisado: é como um motor gasto. Em código é um ActionWrapper com uma linha de lógica, que multiplica a ação do joelho por 0,5 antes de chegar ao simulador. Esperamos que ande mais devagar e que compense com a anca e o tornozelo. No primeiro vídeo, um agente treinado com o joelho fraco anda os mil passos. No segundo, o agente do original, posto com o joelho fraco sem voltar a treinar, acaba por cair. Há testes que confirmam que cada wrapper só muda o que diz.
 
-## Slide 6 · Sem velocidades o agente não aprende; a penalização e o joelho fraco só atrasam a aprendizagem · orador A (0:55)
+## Slide 6 · Três algoritmos de dois ramos: o SAC e o TD3 guardam e reaproveitam a experiência, o PPO não · orador A (1:00, 123 palavras)
 
-Estas são as curvas de aprendizagem: o original_return de cada variante ao longo do treino, em média sobre as cinco seeds. A vermelho, a no_velocities nunca descola: sem velocidades, o agente avança pouco mais de um metro e cai. A penalização e o joelho fraco aprendem a andar, mas mais tarde: a média passa os 2500 aos 300 e 320 mil passos, contra 210 mil no original. Aos 300 mil passos ainda caem em metade a três quartos dos episódios; ao fim de um milhão já quase não caem. Nos nossos treinos preliminares de 300 mil passos parecia que estas duas variantes eram muito piores; afinal era só atraso. (passa ao Francisco)
+As ações são contínuas, por isso o DQN fica de fora. Escolhemos três algoritmos de dois ramos. O SAC e o TD3 são off-policy: guardam a experiência num replay buffer e reaproveitam-na. Diferem na política: a do SAC é estocástica e a do TD3 é determinística, com ruído para explorar. O PPO é on-policy: usa cada lote de experiência em poucas atualizações e depois deita-o fora. O SAC é o algoritmo principal e o único afinado: testámos seis alternativas, um hiperparâmetro de cada vez, e ficou a base. No TD3 e no PPO, o que é comum fica igual ao SAC e o resto vem dos artigos. Cada treino tem um milhão de passos; o SAC tem cinco seeds e os outros três. (passa ao Francisco)
 
-## Slide 7 · Ao fim de 1 M passos, só a no_velocities fica claramente pior do que o original · orador B (0:45)
+## Slide 7 · Resultados I: com o SAC, só a no_velocities fica claramente pior; a penalização poupa 27 % de energia · orador B (1:15, 136 palavras)
 
-Ao fim de um milhão de passos, a energy_penalty e a weak_knee ficam perto do original, com cerca de 3100 contra 3300, e o teste de Welch não encontra diferença no retorno, na distância nem nas quedas. A no_velocities é a única claramente pior, com p abaixo de 0,001 em tudo. Atenção a uma coisa: não significativo não quer dizer igual. Com cinco seeds, o teste só apanha diferenças grandes, e uma diferença de 5 a 6 % precisaria de mais seeds. A única outra diferença significativa é a energia, que está no slide seguinte.
+Começamos pelo SAC, com cinco seeds. A vermelho, a no_velocities nunca descola: o agente avança pouco mais de um metro e cai em todos os episódios. É a única variante claramente pior do que o original, com p abaixo de 0,001. A penalização e o joelho fraco aprendem a andar, mas mais tarde: aos 300 mil passos ainda caem em metade a três quartos dos episódios. Ao fim de um milhão ficam perto do original, cerca de 3100 contra 3300, e o teste de Welch não encontra diferença. Não significativo não quer dizer igual: com cinco seeds, uma diferença de 5 a 6 % precisaria de mais seeds. Na energia, a penalização faz o que esperávamos: gasta menos 27 % por episódio, com p de 0,012, e não fica mais lenta, ao contrário do que prevíamos.
 
-## Slide 8 · A penalização poupa 27 % de energia por episódio, sem perder velocidade · orador B (0:45)
+## Slide 8 · Resultados II: com os mesmos passos, o PPO fica abaixo do SAC e cai mais; o TD3 não difere do SAC · orador B (1:15, 158 palavras)
 
-A energia é a única métrica em que a energy_penalty difere do original: gasta menos 27 % por episódio, com p de 0,012, e cerca de 23 % menos por metro. E anda à mesma velocidade, até um pouco mais depressa. Por isso confirma-se o andar mais económico, mas não o custo em velocidade que esperávamos. A weak_knee também aparece com menos energia, mas aqui temos de ser honestos: medimos a energia no binário aplicado, e o wrapper já cortou o joelho para metade. Não conseguimos separar o efeito real do efeito da medição.
+Agora os três algoritmos, com as mesmas seeds e o mesmo número de passos. No original, o SAC vai à frente aos 300 mil passos e no fim. O TD3 arranca mais devagar, mas chega perto: duas das três seeds ficam ao nível do SAC, e a terceira cai quase sempre. O PPO é o único significativamente pior do que o SAC, com p de 0,006. Esperávamos isso por ser on-policy, mas a curva mostra outra coisa: até aos 150 mil passos sobe tão depressa como o SAC, e depois fica perto dos 2000, a oscilar, e no fim cai em 84 % dos episódios. Por isso a hipótese da eficiência de amostras só se confirma em parte. O custo vai no sentido contrário: por passo, o PPO é doze vezes mais rápido do que o SAC. Um treino levou 35 minutos, contra 4 a 5 horas do TD3 e 8 a 9 horas e meia do SAC.
 
-## Slide 9 · Nos vídeos, três agentes andam os 1000 passos; o que não vê as velocidades cai logo · orador B (0:35)
+## Slide 9 · Resultados III: sem velocidades nenhum algoritmo anda sem cair; com as outras alterações, nenhum fica significativamente pior · orador B (1:00, 117 palavras)
 
-Estes são os vídeos de um agente de cada variante. Para não mostrarmos o melhor treino, escolhemos a seed mediana de cada uma, e o primeiro episódio da avaliação. Os três primeiros chegam aos mil passos; a olho, os andares são parecidos. O da no_velocities dá um salto, desequilibra-se e cai ao fim de 131 passos.
+A pergunta seguinte é se o efeito de cada alteração depende do algoritmo. Medimos a retenção: o retorno na variante a dividir pelo retorno no original, com o mesmo algoritmo. Sem velocidades, nenhum dos três aprende a andar sem cair, como esperávamos. Mas o PPO chega mais longe, 809 contra cerca de 265, sem memória nenhuma, por isso a falta de memória não explica tudo. Na penalização e no joelho fraco esperávamos o mesmo atraso nos três, e não foi isso: o atraso muda de algoritmo para algoritmo, e no fim nenhum fica pior do que o seu original. Com três seeds, nada disto é significativo. A energia por metro desce com a penalização nos três algoritmos.
 
-## Slide 10 · Trocado de ambiente, cada agente piora: o do original cai em 65 % dos episódios com o joelho fraco · orador B (1:00)
+## Slide 10 · Mudar o que o agente vê pesou mais do que mudar a recompensa, o robô ou o algoritmo · orador B (0:50, 105 palavras)
 
-Na avaliação cruzada trocámos o ambiente sem voltar a treinar. O agente do original, com o joelho fraco, desce de cerca de 3200 para 2300 e passa a cair em 65 % dos episódios; em quatro das cinco seeds piora. O agente da penalização comporta-se igual. E o agente treinado com o joelho fraco também não fica bem com o joelho normal: duas das cinco seeds passam a cair em quase metade dos episódios. Ou seja, cada política fica afinada para a dinâmica em que treinou. Mas atenção: com cinco seeds nenhuma destas diferenças é significativa, por isso apresentamo-las como tendências. O vídeo mostra o agente do original com o joelho fraco: anda quase 800 passos e acaba por cair.
+Em resumo: o que mais pesou foi mudar o que o agente vê. Sem velocidades, nenhum dos três algoritmos aprende a andar. A penalização deu um andar mais económico, e o joelho fraco só atrasou a aprendizagem. Entre algoritmos, o SAC e o TD3 chegam a valores parecidos e o PPO fica abaixo, mas é muito mais barato por passo. A principal limitação é o número de seeds, sobretudo três no TD3 e no PPO, e só termos afinado o SAC. Como trabalho futuro, testaríamos o DQN com as ações discretizadas, mais seeds e afinação nos outros dois algoritmos, e outros valores das alterações. Obrigado.
 
-## Slide 11 · Com as últimas 4 observações o agente recupera parte do andar, mas continua a cair em todos os episódios · orador B (0:50)
+## Slides de reserva
 
-Na extensão voltámos à variante sem velocidades, mas a política recebe as últimas quatro observações juntas, com o FrameStackObservation do Gymnasium. Se o problema era falta de memória, com posições sucessivas o agente pode estimar as velocidades. Recupera uma parte: o retorno passa de 275 para cerca de 1000, e a velocidade fica perto da do original. Mas continua a cair em todos os episódios. No vídeo, salta depressa, mas baixa o tronco a cada salto até cair. Fica com 31 % do retorno do original, e as duas diferenças são significativas. Esperávamos recuperar grande parte e recuperámos menos de um terço, sem afinar nada para esta configuração.
-
-## Slide 12 · Mudar o que o agente vê pesou mais do que mudar a recompensa ou o robô · orador B (0:40)
-
-Em resumo: o que mais pesou foi mudar o que o agente vê. Sem velocidades não aprende a andar, e com memória curta recupera só uma parte. A penalização deu um andar mais económico sem perder velocidade, e o joelho fraco só atrasou a aprendizagem. Cada agente fica afinado para a dinâmica em que treinou. A principal limitação são as cinco seeds; com mais tempo, testaríamos mais seeds, outros valores das alterações e outros algoritmos. Obrigado.
-
-## Slide 13 (reserva) · Afinação: as 7 configurações no Hopper original (3 seeds, 300 mil passos)
-
-Só para responder a perguntas.
-
-## Slide 14 (reserva) · Avaliação cruzada por seed: original_return e quedas do modelo final
-
-Só para responder a perguntas.
-
-## Slide 15 (reserva) · Custo computacional: 6 treinos de 1 thread em paralelo, sem GPU
-
-Só para responder a perguntas.
+| Slide | Título | Para responder a |
+|---|---|---|
+| 11 | Métricas e protocolo: comparamos com métricas que não dependem da recompensa de cada variante | Como mediram? Porquê o original_return? Que testes estatísticos? |
+| 12 | Afinação do SAC: nenhuma das 6 alternativas superou a base (3 seeds, 300 mil passos) | Como afinaram o SAC? Porque ficou a configuração base? |
+| 13 | Hiperparâmetros: o que é comum fica igual ao SAC; o resto vem dos artigos | Que hiperparâmetros usaram no TD3 e no PPO, e de onde vêm? |
+| 14 | Energia: a penalização baixa a energia por metro nos três algoritmos; na weak_knee a medição engana | A penalização poupa energia com os três algoritmos? E a energia da weak_knee? |
+| 15 | Vídeos: um agente de cada caso, com o modelo da seed mediana | Podem mostrar os agentes? (todos os GIF, incluindo o TD3 e o PPO) |
+| 16 | Avaliação cruzada (SAC): trocado de ambiente, o agente do original cai em 65 % dos episódios com o joelho fraco | Um agente treinado num ambiente aguenta o outro? |
+| 17 | Avaliação cruzada por seed (SAC): original_return e quedas do modelo final | A avaliação cruzada é igual em todas as seeds? |
+| 18 | Extensão (SAC): com as últimas 4 observações o agente recupera parte do andar, mas continua a cair | Dar memória ao agente resolve a falta das velocidades? |
+| 19 | Tabela completa: as 4 variantes com cada algoritmo, e o Welch contra o original do mesmo algoritmo | Quais são todos os valores e testes de cada algoritmo? |
+| 20 | Custo computacional: por passo, o PPO é 12 vezes mais rápido do que o SAC | Quanto custou treinar? Porque não usaram a GPU? |
