@@ -83,6 +83,7 @@ def evaluate(model, variant: str, episodes: int, first_seed: int = 10_000) -> pd
 
 
 def main() -> None:
+    """Avalia um modelo guardado e mostra o resumo das métricas, opcionalmente guardado em CSV."""
     parser = argparse.ArgumentParser(description="Avalia um modelo treinado numa variante do Hopper.")
     parser.add_argument("model", type=Path, help="caminho para o model.zip")
     parser.add_argument("--variant", default="original", choices=list(VARIANTS))

@@ -37,6 +37,15 @@ class EnergyPenalty(gym.Wrapper, gym.utils.RecordConstructorArgs):
         self.weight = weight
 
     def step(self, action):
+        """Dá um passo no ambiente e desconta a penalização da energia gasta nesse passo.
+
+        Args:
+            action (np.ndarray): Binários pedidos aos 3 motores, em [-1, 1].
+
+        Returns:
+            tuple: `(obs, reward, terminated, truncated, info)`, como no Gymnasium. Só a
+                recompensa muda; `info` mantém as parcelas da recompensa original.
+        """
         obs, reward, terminated, truncated, info = self.env.step(action)
         # data.ctrl é o binário efetivamente aplicado aos motores neste passo.
         energy = float(np.sum(np.square(self.env.unwrapped.data.ctrl)))
@@ -59,6 +68,14 @@ class NoVelocities(gym.ObservationWrapper, gym.utils.RecordConstructorArgs):
         )
 
     def observation(self, observation):
+        """Fica com as 5 primeiras componentes da observação, que são as posições.
+
+        Args:
+            observation (np.ndarray): Observação do Hopper-v5, com 11 valores.
+
+        Returns:
+            np.ndarray: As 5 posições, sem as velocidades.
+        """
         return observation[:N_POSITIONS]
 
 
@@ -78,6 +95,14 @@ class WeakKnee(gym.ActionWrapper, gym.utils.RecordConstructorArgs):
         self.strength = strength
 
     def action(self, action):
+        """Multiplica o binário do joelho por `strength` antes de a ação chegar ao simulador.
+
+        Args:
+            action (np.ndarray): Binários pedidos pelo agente, em [-1, 1].
+
+        Returns:
+            np.ndarray: Uma cópia da ação, com o joelho enfraquecido e os outros motores iguais.
+        """
         weakened = np.array(action, dtype=np.float32)
         weakened[KNEE_ACTUATOR] *= self.strength
         return weakened

@@ -147,6 +147,7 @@ def plot_curves(data: pd.DataFrame, metric: str, path: Path) -> None:
 
 
 def main() -> None:
+    """Resume o grupo de runs/ pedido e escreve as tabelas, as curvas e os testes em results/<grupo>/."""
     parser = argparse.ArgumentParser(description="Resume um grupo de treinos.")
     parser.add_argument("group", help="nome da pasta dentro de runs/, por exemplo tuning ou variants")
     parser.add_argument("--baseline", default="original", help="configuração contra a qual fazer os testes de Welch")

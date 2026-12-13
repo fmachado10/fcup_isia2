@@ -91,6 +91,7 @@ def compare(episodes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def main() -> None:
+    """Avalia em paralelo os modelos finais e escreve os episódios, o resumo e os testes em results/cross/."""
     parser = argparse.ArgumentParser(description="Avalia os modelos finais nos ambientes das outras variantes.")
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()

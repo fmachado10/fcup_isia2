@@ -22,6 +22,7 @@ from hopper_rl.evaluate import run_episode
 
 
 def main() -> None:
+    """Mostra numa janela alguns episódios de um modelo guardado e as métricas de cada um."""
     parser = argparse.ArgumentParser(description="Mostra um modelo treinado a andar numa variante do Hopper.")
     parser.add_argument("model", type=Path, help="caminho para o model.zip")
     parser.add_argument("--variant", default="original", choices=list(VARIANTS))

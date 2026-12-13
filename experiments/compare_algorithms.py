@@ -156,6 +156,7 @@ def until_label(until: int) -> str:
 
 
 def main() -> None:
+    """Corta os treinos no passo pedido e escreve a comparação dos três algoritmos em results/algos/."""
     parser = argparse.ArgumentParser(description="Compara o SAC, o TD3 e o PPO com o mesmo número de passos.")
     parser.add_argument("--until", type=int, default=1_000_000, help="passo de treino onde cortar todos os treinos")
     args = parser.parse_args()

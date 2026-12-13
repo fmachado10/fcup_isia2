@@ -58,6 +58,11 @@ class PeriodicEval(BaseCallback):
         self.rows = []
 
     def _on_step(self) -> bool:
+        """Avalia o modelo quando o número de passos de treino é múltiplo de `eval_freq`.
+
+        Returns:
+            bool: Sempre True, porque a avaliação nunca interrompe o treino.
+        """
         if self.num_timesteps % self.eval_freq == 0:
             df = evaluate(self.model, self.variant, self.n_episodes)
             row = {"timesteps": self.num_timesteps, **df.mean().to_dict()}
@@ -109,6 +114,7 @@ def train(variant: str, seed: int, config: dict, out_dir: Path,
 
 
 def main() -> None:
+    """Lê os argumentos da linha de comandos e faz um treino em runs/<variante>/<algo>_s<seed>/."""
     parser = argparse.ArgumentParser(description="Treina um agente numa variante do Hopper.")
     parser.add_argument("--variant", default="original", choices=list(VARIANTS))
     parser.add_argument("--seed", type=int, default=1)

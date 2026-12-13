@@ -85,6 +85,7 @@ def record_gif(model: BaseAlgorithm, variant: str, path: Path) -> None:
 
 
 def main() -> None:
+    """Grava o GIF de cada entrada de `VIDEOS` e salta as que ainda não têm todos os treinos."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for group, trained_in, evaluated_in in VIDEOS:
         seed_dirs = sorted((RUNS_DIR / group / trained_in).glob("s*"))

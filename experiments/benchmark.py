@@ -57,6 +57,7 @@ def measure(algo: str, steps: int) -> dict:
 
 
 def main() -> None:
+    """Mede a velocidade dos três algoritmos, um de cada vez, e grava-a em results/algos/speed.csv."""
     parser = argparse.ArgumentParser(description="Mede os passos por segundo de cada algoritmo.")
     parser.add_argument("--steps", type=int, default=10_000)
     args = parser.parse_args()

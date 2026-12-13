@@ -109,6 +109,7 @@ def keep_awake() -> None:
 
 
 def main() -> None:
+    """Corre em paralelo os treinos do grupo pedido que ainda não têm modelo final."""
     parser = argparse.ArgumentParser(description="Corre um grupo de treinos em paralelo.")
     parser.add_argument("group", choices=["tuning", *GROUP_VARIANTS])
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
