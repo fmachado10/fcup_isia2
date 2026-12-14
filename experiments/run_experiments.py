@@ -22,8 +22,8 @@ Uso (na raiz do repositório):
     python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
     python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
     python experiments/run_experiments.py extension --seeds 1 2 3 4 5 --timesteps 1000000 --workers 5
-    python experiments/run_experiments.py ppo --seeds 1 2 3 --timesteps 1000000 --workers 6
-    python experiments/run_experiments.py td3 --seeds 1 2 3 --timesteps 1000000 --workers 6
+    python experiments/run_experiments.py ppo --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
+    python experiments/run_experiments.py td3 --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
 """
 
 import argparse

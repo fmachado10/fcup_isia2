@@ -1,11 +1,11 @@
 | variant        | algo   |   original_return |   original_return_in_original |   retention |
 |:---------------|:-------|------------------:|------------------------------:|------------:|
-| energy_penalty | sac    |          2913.82  |                       3365.48 |       0.866 |
-| energy_penalty | td3    |          3373.63  |                       2657.44 |       1.27  |
-| energy_penalty | ppo    |          2146.07  |                       1888.23 |       1.137 |
-| no_velocities  | sac    |           265.278 |                       3365.48 |       0.079 |
-| no_velocities  | td3    |           266.697 |                       2657.44 |       0.1   |
-| no_velocities  | ppo    |           808.688 |                       1888.23 |       0.428 |
-| weak_knee      | sac    |          2998.48  |                       3365.48 |       0.891 |
-| weak_knee      | td3    |          3340.43  |                       2657.44 |       1.257 |
-| weak_knee      | ppo    |          1945.47  |                       1888.23 |       1.03  |
+| energy_penalty | sac    |          3079.39  |                       3285.93 |       0.937 |
+| energy_penalty | td3    |          3191.31  |                       2645.36 |       1.206 |
+| energy_penalty | ppo    |          2298.29  |                       1949.45 |       1.179 |
+| no_velocities  | sac    |           275.27  |                       3285.93 |       0.084 |
+| no_velocities  | td3    |           254.254 |                       2645.36 |       0.096 |
+| no_velocities  | ppo    |           707.519 |                       1949.45 |       0.363 |
+| weak_knee      | sac    |          3111.37  |                       3285.93 |       0.947 |
+| weak_knee      | td3    |          3287.72  |                       2645.36 |       1.243 |
+| weak_knee      | ppo    |          2054.73  |                       1949.45 |       1.054 |

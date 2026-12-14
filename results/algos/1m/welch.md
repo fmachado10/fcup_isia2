@@ -1,10 +1,10 @@
 | variant        | algo   | metric          |     mean |   baseline_mean |   difference |   p_value | significant   |
 |:---------------|:-------|:----------------|---------:|----------------:|-------------:|----------:|:--------------|
-| original       | td3    | original_return | 2657.44  |        3365.48  |    -708.035  |    0.2528 | False         |
-| original       | ppo    | original_return | 1888.23  |        3365.48  |   -1477.25   |    0.0063 | True          |
-| energy_penalty | td3    | original_return | 3373.63  |        2913.82  |     459.808  |    0.3913 | False         |
-| energy_penalty | ppo    | original_return | 2146.08  |        2913.82  |    -767.744  |    0.3144 | False         |
-| no_velocities  | td3    | original_return |  266.697 |         265.278 |       1.4192 |    0.9727 | False         |
-| no_velocities  | ppo    | original_return |  808.688 |         265.278 |     543.41   |    0.1728 | False         |
-| weak_knee      | td3    | original_return | 3340.43  |        2998.48  |     341.951  |    0.2398 | False         |
-| weak_knee      | ppo    | original_return | 1945.47  |        2998.48  |   -1053.02   |    0.2878 | False         |
+| original       | td3    | original_return | 2645.36  |         3285.93 |    -640.571  |    0.1151 | False         |
+| original       | ppo    | original_return | 1949.45  |         3285.93 |   -1336.48   |    0.0049 | True          |
+| energy_penalty | td3    | original_return | 3191.31  |         3079.39 |     111.913  |    0.7319 | False         |
+| energy_penalty | ppo    | original_return | 2298.29  |         3079.39 |    -781.099  |    0.0998 | False         |
+| no_velocities  | td3    | original_return |  254.254 |          275.27 |     -21.0168 |    0.4563 | False         |
+| no_velocities  | ppo    | original_return |  707.519 |          275.27 |     432.248  |    0.0503 | False         |
+| weak_knee      | td3    | original_return | 3287.72  |         3111.37 |     176.345  |    0.265  | False         |
+| weak_knee      | ppo    | original_return | 2054.73  |         3111.37 |   -1056.64   |    0.0599 | False         |

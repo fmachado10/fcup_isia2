@@ -1,14 +1,14 @@
 | config         | metric          |      mean |   baseline_mean |   difference |   p_value | significant   |
 |:---------------|:----------------|----------:|----------------:|-------------:|----------:|:--------------|
-| energy_penalty | original_return | 3373.63   |       2657.44   |     716.183  |    0.2506 | False         |
-| energy_penalty | distance        |   18.9961 |         14.8088 |       4.1872 |    0.206  | False         |
-| energy_penalty | fell            |    0      |          0.3556 |      -0.3556 |    0.3663 | False         |
-| energy_penalty | energy          |  881.174  |       1028.3    |    -147.126  |    0.448  | False         |
-| no_velocities  | original_return |  266.697  |       2657.44   |   -2390.75   |    0.0333 | False         |
-| no_velocities  | distance        |    1.1259 |         14.8088 |     -13.6829 |    0.0272 | False         |
-| no_velocities  | fell            |    1      |          0.3556 |       0.6444 |    0.1706 | False         |
-| no_velocities  | energy          |  275.901  |       1028.3    |    -752.399  |    0.0332 | False         |
-| weak_knee      | original_return | 3340.43   |       2657.44   |     682.989  |    0.2683 | False         |
-| weak_knee      | distance        |   18.7307 |         14.8088 |       3.9218 |    0.2308 | False         |
-| weak_knee      | fell            |    0      |          0.3556 |      -0.3556 |    0.3663 | False         |
-| weak_knee      | energy          |  900.584  |       1028.3    |    -127.715  |    0.5065 | False         |
+| energy_penalty | original_return | 3191.31   |       2645.36   |     545.945  |    0.1813 | False         |
+| energy_penalty | distance        |   18.0128 |         14.6656 |       3.3472 |    0.1368 | False         |
+| energy_penalty | fell            |    0.1    |          0.3267 |      -0.2267 |    0.3339 | False         |
+| energy_penalty | energy          |  835.415  |        997.175  |    -161.761  |    0.2542 | False         |
+| no_velocities  | original_return |  254.254  |       2645.36   |   -2391.11   |    0.0016 | True          |
+| no_velocities  | distance        |    1.06   |         14.6656 |     -13.6056 |    0.0014 | True          |
+| no_velocities  | fell            |    1      |          0.3267 |       0.6733 |    0.0245 | False         |
+| no_velocities  | energy          |  267.475  |        997.175  |    -729.7    |    0.0028 | True          |
+| weak_knee      | original_return | 3287.72   |       2645.36   |     642.355  |    0.1138 | False         |
+| weak_knee      | distance        |   18.3093 |         14.6656 |       3.6437 |    0.1012 | False         |
+| weak_knee      | fell            |    0      |          0.3267 |      -0.3267 |    0.1629 | False         |
+| weak_knee      | energy          |  948.317  |        997.175  |     -48.8584 |    0.7292 | False         |

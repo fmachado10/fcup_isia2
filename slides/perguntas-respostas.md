@@ -132,8 +132,11 @@ R: Soma, ao longo do episódio, dos binários aplicados ao quadrado (`data.ctrl`
 **P: Como é calculado o valor final de cada treino?**
 R: A cada 10 mil passos avaliamos 10 episódios com a política determinística. O valor final é a média das 3 últimas avaliações, para reduzir o ruído de uma avaliação isolada. É igual nos três algoritmos.
 
-**P: Porque 5 seeds no SAC e 3 no TD3 e no PPO? Como afeta os testes?**
-R: Um único treino de deep RL pode enganar (Henderson et al., 2018), e na afinação vimos seeds que não aprenderam; por isso o SAC tem 5. Com 5 seeds, o TD3 levaria cerca de 20 horas (estimativa), o que não cabia no prazo. Com 3 seeds, os testes só detetam diferenças muito grandes: dentro do TD3 e do PPO nem a `no_velocities` chega a ser significativa (p = 0,033 e 0,034, acima de 0,017), embora a falha se veja em todos os treinos. Para comparar algoritmos usamos as seeds comuns (1 a 3), também no SAC; por isso os valores do SAC nos slides 8 e 9 são um pouco diferentes dos do slide 7, que usa as 5.
+**P: Porquê 5 seeds? Como afeta os testes?**
+R: Um único treino de deep RL pode enganar (Henderson et al., 2018), e na afinação vimos seeds que não aprenderam; por isso usamos 5 seeds por variante nos três algoritmos, e as comparações entre algoritmos usam as mesmas 5. Com 5 seeds, os testes só detetam diferenças grandes: a `no_velocities` é significativa nos três, a `energy_penalty` e a `weak_knee` não, e entre algoritmos só o PPO no original passa o limiar (p = 0,005). Duas diferenças do PPO para o SAC ficam perto sem o passar (0,050 e 0,060).
+
+**P: As 5 seeds do TD3 e do PPO correram todas ao mesmo tempo?**
+R: Não. As seeds 1 a 3 correram a 12/12 e as seeds 4 e 5 a 14/12, com os mesmos ficheiros de configuração e o mesmo comando. Antes de treinarmos as duas últimas, escrevemos que entrariam em todas as tabelas, fossem quais fossem os resultados, e que os testes e os limiares não mudavam (plano.md, secção 13).
 
 **P: Porque a t de Student e o teste de Welch?**
 R: Com poucas seeds a distribuição normal subestimaria a incerteza, por isso o IC usa a t (com 4 graus de liberdade para 5 seeds, 2 para 3). O teste de Welch compara médias sem assumir variâncias iguais, e as variantes e os algoritmos têm dispersões muito diferentes entre seeds.
@@ -173,34 +176,34 @@ R: É a variante mais irregular entre seeds: a seed 2 cai em 70 % dos episódios
 ## 7. Comparação entre algoritmos
 
 **P: Qual é o resultado principal da comparação?**
-R: Com as seeds 1 a 3 e 1 milhão de passos, no original, o SAC fica com 3365, o TD3 com 2657 e o PPO com 1888. Só o PPO é significativamente diferente do SAC (p = 0,006). Nas variantes, nenhuma diferença entre algoritmos é significativa (`results/algos/1m/`, slide 8).
+R: Com 5 seeds e 1 milhão de passos, no original, o SAC fica com 3286, o TD3 com 2645 e o PPO com 1949. Só o PPO é significativamente diferente do SAC (p = 0,005). Nas variantes, nenhuma diferença entre algoritmos é significativa (`results/algos/1m/`, slide 8).
 
 **P: O TD3 é pior do que o SAC?**
-R: Não o conseguimos dizer: nenhuma diferença é significativa (p entre 0,24 e 0,97). A média mais baixa no original vem de uma seed: as seeds 1 e 2 ficam em 3176 e 3037, perto do SAC, e a seed 3 em 1760, com quedas em 97 % dos episódios das últimas avaliações. Na `energy_penalty` e na `weak_knee`, o TD3 é o mais regular dos três: nenhuma das 6 seeds cai nas últimas avaliações. O que se vê é que arranca mais devagar no original e na `weak_knee` (aos 300 mil passos, 1769 contra 3149 e 705 contra 1841).
+R: Não o conseguimos dizer: nenhuma diferença é significativa (p entre 0,12 e 0,73). A média mais baixa no original vem de duas seeds: as seeds 1, 2 e 5 ficam entre 3037 e 3263, perto do SAC, e as seeds 3 e 4 em 1760 e 1991, com quedas em 97 % e 57 % dos episódios das últimas avaliações. Na `weak_knee`, o TD3 é o mais regular dos três: nenhuma das 5 seeds cai nas últimas avaliações. O que se vê é que arranca mais devagar no original e na `weak_knee` (aos 300 mil passos, 1497 contra 3099 e 814 contra 1747).
 
 **P: Porque fica o PPO atrás?**
-R: Esperávamos que ficasse atrás por ser on-policy: usa cada lote de experiência em poucas atualizações e deita-o fora, por isso precisa de mais passos. As curvas mostram outra coisa: até cerca dos 150 mil passos sobe tão depressa como o SAC, e depois fica perto dos 2000, com grandes oscilações entre avaliações. No fim anda à mesma velocidade que o SAC (2,55 contra 2,51 m/s), mas cai em 84 % dos episódios, em média ao fim de 533 passos. O PPO não foi afinado e corre sem `VecNormalize`, por isso parte da diferença pode vir daí. Não testámos qual destas razões pesa mais.
+R: Esperávamos que ficasse atrás por ser on-policy: usa cada lote de experiência em poucas atualizações e deita-o fora, por isso precisa de mais passos. As curvas mostram outra coisa: até cerca dos 250 mil passos sobe tão depressa como o SAC, e depois fica perto dos 2000, com grandes oscilações entre avaliações. No fim anda pelo menos tão depressa como o SAC (2,59 contra 2,42 m/s), mas cai em 76 % dos episódios, que duram em média 546 passos. O PPO não foi afinado e corre sem `VecNormalize`, por isso parte da diferença pode vir daí. Não testámos qual destas razões pesa mais.
 
 **P: E se contarmos o tempo de relógio?**
 R: Aí a ordem inverte-se. Por passo, o PPO é cerca de 12 vezes mais rápido do que o SAC (835 contra 71 passos/s, `results/algos/speed.csv`): um treino de 1 milhão de passos levou 34 a 39 minutos, contra 4 a 5 horas do TD3 e 8 a 9,5 do SAC. Se o recurso escasso forem as interações com o ambiente, como num robô real, os dois off-policy são os mais adequados. Se for o tempo de computador num simulador rápido, o PPO podia correr muito mais passos ou seeds no mesmo tempo; não o testámos (slide 20).
 
 **P: O que mostra a comparação aos 300 mil passos que a de 1 milhão não mostra?**
-R: A eficiência de amostras e os atrasos. Aos 300 mil passos, no original, o SAC já está em 3149 e o TD3 e o PPO em 1769 e 1546; aos 1 milhão, o TD3 aproxima-se. E nas variantes, o atraso que cada alteração provoca muda de algoritmo para algoritmo: com o SAC, a `energy_penalty` e a `weak_knee` estão atrasadas; com o TD3, só a `weak_knee`; com o PPO, a `weak_knee` vai à frente do seu original. Aos 1 milhão estes atrasos quase desaparecem. Fixámos antes que os valores aos 300 mil passos são só descritivos (`results/algos/300k/`).
+R: A eficiência de amostras e os atrasos. Aos 300 mil passos, no original, o SAC já está em 3099 e o TD3 e o PPO em 1497 e 1457; aos 1 milhão, o TD3 aproxima-se. E nas variantes, o atraso que cada alteração provoca muda de algoritmo para algoritmo: com o SAC, a `energy_penalty` e a `weak_knee` estão atrasadas; com o TD3, só a `weak_knee`; com o PPO, a `weak_knee` vai à frente do seu original. Aos 1 milhão estes atrasos quase desaparecem. Fixámos antes que os valores aos 300 mil passos são só descritivos (`results/algos/300k/`).
 
 **P: A hipótese da eficiência de amostras confirmou-se?**
-R: Só em parte. Aos 300 mil passos o SAC está bem acima do PPO, mas o TD3 fica quase ao nível do PPO, e a melhor seed do PPO (2787) passa as três do TD3. Aos 1 milhão, o PPO continua abaixo, e a diferença para o SAC quase não diminui (de 1602 para 1477).
+R: Só em parte. Aos 300 mil passos o SAC está bem acima do PPO, mas o TD3 fica ao nível do PPO, e a melhor seed do PPO (2787) passa as cinco do TD3. Aos 1 milhão, o PPO continua abaixo, e a diferença para o SAC diminui pouco (de 1642 para 1337).
 
 **P: O efeito das alterações depende do algoritmo?**
-R: Em parte. Com os três, a `no_velocities` impede o agente de andar sem cair, e a `energy_penalty` baixa a energia por metro (−27 % no SAC, −33 % no TD3, −53 % no PPO, sem teste). Nenhum dos três fica significativamente pior com a `energy_penalty` ou a `weak_knee` aos 1 milhão de passos. O que muda é o atraso a meio do treino e o nível a que cada um fica na `no_velocities`. Com 3 seeds, não conseguimos separar a primeira destas diferenças da variação entre seeds (slide 9).
+R: Em parte. Com os três, a `no_velocities` impede o agente de andar sem cair, e a `energy_penalty` baixa a energia por metro (−23 % no SAC, −32 % no TD3, −41 % no PPO, sem teste). Nenhum dos três fica significativamente pior com a `energy_penalty` ou a `weak_knee` aos 1 milhão de passos. O que muda é o atraso a meio do treino e o nível a que cada um fica na `no_velocities`. Como os valores aos 300 mil passos não foram testados, não conseguimos separar a primeira destas diferenças da variação entre seeds (slide 9).
 
 **P: Porque é que o PPO chega mais longe na `no_velocities`?**
-R: Não sabemos; não testámos a razão. Chega a 809, contra 265 do SAC e 267 do TD3, com episódios de 332 passos em média, contra cerca de 130, e a curva ainda sobe no fim. A diferença para o SAC não é significativa (p = 0,17) e varia muito entre seeds (406, 718 e 1302). Não muda a conclusão, porque nenhum anda sem cair, mas mostra que dizer que a falha é só um problema da observação é uma explicação incompleta.
+R: Não sabemos; não testámos a razão. Chega a 708, contra 275 do SAC e 254 do TD3, com episódios de 294 passos em média, contra cerca de 130, e a curva ainda sobe no fim. A diferença para o SAC fica no limite, sem ser significativa (p = 0,050), e varia muito entre seeds (de 406 a 1302). Não muda a conclusão, porque nenhum anda sem cair, mas mostra que dizer que a falha é só um problema da observação é uma explicação incompleta.
 
 **P: Porque é que a retenção do TD3 passa de 100 %?**
-R: Porque o seu original é baixo por causa da seed 3 (1760). Na `energy_penalty` e na `weak_knee` nenhuma seed do TD3 caiu, e a média fica acima da do seu original (retenção de 1,27 e 1,26). Não quer dizer que a alteração ajude o TD3: nenhuma destas diferenças é significativa.
+R: Porque o seu original é baixo por causa de duas seeds (1760 e 1991, que caem em 97 % e 57 % dos episódios). Na `weak_knee` nenhuma seed do TD3 caiu, e na `energy_penalty` só uma, por isso a média fica acima da do seu original (retenção de 1,21 e 1,24). Não quer dizer que a alteração ajude o TD3: nenhuma destas diferenças é significativa.
 
 **P: Porque é que o TD3 gasta mais energia por metro do que o SAC?**
-R: Não testámos porquê. No original gasta 70 por metro, contra 44 do SAC, a uma velocidade parecida (2,34 contra 2,51 m/s) (plano.md, secção 13).
+R: Não testámos porquê. No original gasta 68 por metro, contra 43 do SAC, a uma velocidade parecida (2,26 contra 2,42 m/s) (plano.md, secção 13).
 
 ## 8. Avaliação cruzada (só com o SAC)
 
@@ -208,7 +211,7 @@ R: Não testámos porquê. No original gasta 70 por metro, contra 44 do SAC, a u
 R: Avaliar cada modelo final num ambiente diferente daquele em que treinou, sem voltar a treinar: o agente do original com o joelho fraco e o da `weak_knee` com o joelho normal. Mede a robustez a uma mudança que o agente não viu (`experiments/cross_evaluate.py`, plano.md, secção 10, slide 16).
 
 **P: Porque não a fizeram com o TD3 e o PPO?**
-R: Foi feita antes de o enunciado pedir três algoritmos, e o tempo foi para os 24 treinos novos. É uma limitação: a avaliação cruzada, a extensão e quase todos os vídeos são só do SAC.
+R: Foi feita antes de o enunciado pedir três algoritmos, e o tempo foi para os 40 treinos novos. É uma limitação: a avaliação cruzada, a extensão e quase todos os vídeos são só do SAC.
 
 **P: Porque é que a `energy_penalty` e a `no_velocities` não entram como ambientes?**
 R: A `energy_penalty` só muda a recompensa, por isso os episódios seriam exatamente os mesmos do original. A `no_velocities` tem uma observação de 5 valores, e os outros modelos esperam 11.
@@ -243,7 +246,7 @@ R: Fixados antes dos resultados: Welch contra a `no_velocities` (recupera alguma
 R: Recupera alguma coisa, mas pouco. O `original_return` passa de 275 ± 48 para 1021 ± 96 (3,7 vezes) e a distância de 1,2 para 5,6 m, e a velocidade (2,19 m/s) fica perto da do original (2,42). Mas o agente continua a cair em todos os episódios e fica com 31 % do `original_return` do original. As duas comparações são significativas em todas as métricas (p < 0,001), exceto as quedas contra a `no_velocities`, que são 100 % nas duas e não se podem testar (plano.md, secção 11).
 
 **P: Então a hipótese confirmou-se?**
-R: Só em parte. Esperávamos recuperar grande parte do desempenho e recuperámos menos de um terço. Confirma-se que faltava memória à política, porque com as últimas posições já anda depressa; não se confirma que isso chegue para se equilibrar. E o PPO sem memória chegou a 809, perto disto (secção 7 destas respostas).
+R: Só em parte. Esperávamos recuperar grande parte do desempenho e recuperámos menos de um terço. Confirma-se que faltava memória à política, porque com as últimas posições já anda depressa; não se confirma que isso chegue para se equilibrar. E o PPO sem memória chegou a 708 em média, e a 1302 na melhor seed (secção 7 destas respostas).
 
 **P: Porque é que continua a cair?**
 R: Não testámos. No vídeo, salta para a frente a boa velocidade, mas inclina-se e baixa o tronco a cada salto até sair da zona saudável. Temos duas hipóteses: a curva ainda sobe no fim do treino, por isso com mais passos melhoraria um pouco; e os hiperparâmetros foram afinados para a observação com velocidades, enquanto aqui a rede tem de aprender a estimá-las a partir das diferenças entre posições.
@@ -265,7 +268,7 @@ R: O `imageio`, que já vem com o `gymnasium[mujoco]`, escreve GIF sem precisar 
 ## 11. Custo computacional
 
 **P: Quanto tempo levou?**
-R: A afinação e as variantes preliminares (33 treinos de 300 mil passos) cerca de 14 horas; os 20 treinos finais do SAC de 1 milhão de passos 32 horas (previstas 25), de 5 a 6 de dezembro. A extensão foram mais 5 treinos de 1 milhão de passos em paralelo, cerca de 8 horas. Os 24 treinos do TD3 e do PPO correram a 12 de dezembro: cada treino do PPO levou 34 a 39 minutos e cada um do TD3 entre 4 h e 5 h 10, com 6 em paralelo (plano.md, secções 7 e 13, slide 20).
+R: A afinação e as variantes preliminares (33 treinos de 300 mil passos) cerca de 14 horas; os 20 treinos finais do SAC de 1 milhão de passos 32 horas (previstas 25), de 5 a 6 de dezembro. A extensão foram mais 5 treinos de 1 milhão de passos em paralelo, cerca de 8 horas. Os 40 treinos do TD3 e do PPO correram a 12 e a 14 de dezembro; no primeiro lote, com 6 em paralelo, cada treino do PPO levou 34 a 39 minutos e cada um do TD3 entre 4 h e 5 h 10 (plano.md, secções 7 e 13, slide 20).
 
 **P: Porque não usaram a GPU?**
 R: Medimos as threads: um treino do SAC faz 64 passos/s com 1 thread e 75 com 4. Com 6 treinos de 1 thread em paralelo chegamos a cerca de 250 passos/s no total. A GPU não a medimos: partimos do que é habitual com redes pequenas e lotes de 256, em que o tempo vai para a simulação e para copiar dados entre CPU e GPU.
@@ -290,7 +293,7 @@ R: Sim, em `tests/`: wrappers, variantes com o `check_env`, determinismo de um e
 ## 13. Limitações e o que faríamos diferente
 
 **P: Qual é a principal limitação?**
-R: O número de seeds. Com 5 no SAC, só as diferenças grandes são significativas, e as de 5 a 6 % entre o original e as duas primeiras variantes ficam por decidir. Com 3 no TD3 e no PPO, nem a falha da `no_velocities` chega a ser significativa dentro de cada algoritmo.
+R: O número de seeds. Com 5 por variante, só as diferenças grandes são significativas: as de 5 a 6 % entre o original e as duas primeiras variantes do SAC ficam por decidir, e duas diferenças do PPO para o SAC (na `no_velocities` e na `weak_knee`) ficam perto do limiar sem o passar.
 
 **P: Outras limitações?**
 R: Só o SAC foi afinado, e o PPO corre sem `VecNormalize`; os valores das variantes (0,1 e 50 %) não foram calibrados; a afinação de um hiperparâmetro de cada vez não vê interações; a energia é medida no binário aplicado e não por motor; os resultados finais e a avaliação cruzada usam métodos um pouco diferentes; a extensão não foi afinada; e a avaliação cruzada e a extensão só foram feitas com o SAC (plano.md, secção 15).

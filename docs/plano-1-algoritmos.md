@@ -9,6 +9,10 @@ acrescenta o TD3 e o PPO sem voltar a treinar o SAC e sem invalidar os resultado
 mesmo protocolo de avaliação do SAC, as tabelas e os testes estiverem em `results/`, a
 documentação estiver atualizada e a verificação de regressão do SAC passar (lista no fim).
 
+**Estado (14/12):** concluído. Este plano previa 3 seeds para o TD3 e o PPO; a 14/12 treinámos
+também as seeds 4 e 5, com os mesmos ficheiros de configuração, e os resultados finais dos três
+algoritmos usam 5 seeds (`plano.md`, secção 13).
+
 ## 1. Decisões
 
 ### 1.1 Algoritmos
@@ -203,7 +207,7 @@ python experiments/run_experiments.py td3 --seeds 1 2 3 --timesteps 1000000 --wo
 - [x] Regressão do SAC: `eval.csv` igual
 - [x] Corte aos 300 mil passos verificado no TD3 e no PPO
 - [x] `pytest` completo e `ruff check` sem erros
-- [x] 24 treinos novos com `model.zip` (`runs/ppo/`, `runs/td3/`), ou o corte das 10h aplicado e escrito
+- [x] 24 treinos novos com `model.zip` (`runs/ppo/`, `runs/td3/`), ou o corte das 10h aplicado e escrito; mais 16 a 14/12 (seeds 4 e 5)
 - [x] `results/ppo/`, `results/td3/`, `results/algos/1m/`, `results/algos/300k/` e `results/algos/speed.csv`
 - [x] Secção nova no `plano.md`, com o pré-registo escrito antes dos resultados do TD3, e depois os resultados e a leitura
 - [x] README, `CLAUDE.md` e `hiperparametros.md` atualizados

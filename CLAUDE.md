@@ -66,7 +66,7 @@ pytest -m "not slow"
 python -m hopper_rl.train --variant original --seed 1 --timesteps 20000      # treino rápido de teste
 python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --workers 6
 python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
-python experiments/run_experiments.py td3 --seeds 1 2 3 --timesteps 1000000 --workers 6
+python experiments/run_experiments.py td3 --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
 python experiments/analyse.py tuning
 python experiments/compare_algorithms.py --until 1000000
 ```

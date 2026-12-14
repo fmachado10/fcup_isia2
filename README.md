@@ -24,8 +24,8 @@ hiperparâmetros em [docs/hiperparametros.md](docs/hiperparametros.md).
 | Algoritmo | Configuração | Treinos |
 |---|---|---|
 | SAC | `configs/sac.toml` (afinado, secção 5 do plano) | `runs/final/`, 5 seeds |
-| TD3 | `configs/td3.toml` (valores do artigo, com o que é comum igual ao SAC) | `runs/td3/`, 3 seeds |
-| PPO | `configs/ppo.toml` (valores do artigo, com o que é comum igual ao SAC) | `runs/ppo/`, 3 seeds |
+| TD3 | `configs/td3.toml` (valores do artigo, com o que é comum igual ao SAC) | `runs/td3/`, 5 seeds |
+| PPO | `configs/ppo.toml` (valores do artigo, com o que é comum igual ao SAC) | `runs/ppo/`, 5 seeds |
 
 O algoritmo de cada treino vem da chave `algo` do ficheiro de configuração (secção 13 do plano).
 
@@ -66,8 +66,8 @@ python experiments/run_experiments.py tuning --seeds 1 2 3 --timesteps 300000 --
 python experiments/run_experiments.py variants --seeds 1 2 3 --timesteps 300000 --workers 6
 python experiments/run_experiments.py final --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
 python experiments/run_experiments.py extension --seeds 1 2 3 4 5 --timesteps 1000000 --workers 5
-python experiments/run_experiments.py ppo --seeds 1 2 3 --timesteps 1000000 --workers 6
-python experiments/run_experiments.py td3 --seeds 1 2 3 --timesteps 1000000 --workers 6
+python experiments/run_experiments.py ppo --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
+python experiments/run_experiments.py td3 --seeds 1 2 3 4 5 --timesteps 1000000 --workers 6
 python experiments/analyse.py tuning                   # tabela e curvas em results/tuning/
 python experiments/analyse.py final                    # tabela, curvas e testes de Welch em results/final/
 python experiments/analyse.py extension --add final/original final/no_velocities --baseline no_velocities_stack

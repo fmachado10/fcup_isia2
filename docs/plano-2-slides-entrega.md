@@ -36,7 +36,7 @@ ensaiado dentro dos 10 minutos e o ZIP tiver sido testado numa pasta nova (lista
 | 3 | Ambiente II: ações, recompensa e fim do episódio | 3 binários em [−1, 1] (anca, joelho, tornozelo); recompensa por passo com as três parcelas (avanço, 1 por estar de pé, −0,001 × Σ binário²); condições de queda e limite de 1000 passos; as parcelas em `info` dão o `original_return` | 2 | `plano.md`, secção 2 | A | 0:50 |
 | 4 | Alterações ao ambiente: recompensa e espaço de estados | `energy_penalty` e `no_velocities`, com hipóteses; GIF da `no_velocities`; uma linha sobre a extensão com `FrameStackObservation` (detalhe na reserva) | 3 | `plano.md`, secção 3 | A | 0:55 |
 | 5 | Alterações às ações do agente: o joelho só aplica metade | `weak_knee` como `ActionWrapper` (código de 3 linhas); o agente pede binários em [−1, 1] sem saber que o joelho os corta; hipótese; GIF da `weak_knee` e do agente do original com o joelho fraco | 3 | `plano.md`, secção 3 | A | 0:50 |
-| 6 | Três algoritmos de dois ramos: SAC, TD3 e PPO | Tabela do plano 1, secção 1.1 (ramo, política, on/off-policy, porquê); regra dos hiperparâmetros; afinação do SAC numa linha (6 alternativas, ficou a base; gráfico na reserva); orçamento (1 M passos para os três; 5 seeds no SAC e 3 no TD3 e no PPO; comparações nas seeds comuns) | 4 | `configs/`, `hiperparametros.md` | A | 1:00 |
+| 6 | Três algoritmos de dois ramos: SAC, TD3 e PPO | Tabela do plano 1, secção 1.1 (ramo, política, on/off-policy, porquê); regra dos hiperparâmetros; afinação do SAC numa linha (6 alternativas, ficou a base; gráfico na reserva); orçamento (1 M passos e 5 seeds para os três; comparações nas mesmas seeds) | 4 | `configs/`, `hiperparametros.md` | A | 1:00 |
 | 7 | Resultados I: com o SAC, só a `no_velocities` fica claramente pior | Curvas de aprendizagem e `original_return` final das 4 variantes, valores p de Welch, energia −27 % na `energy_penalty` | 6, 7 e 8 | `results/final/` | B | 1:15 |
 | 8 | Resultados II: os três algoritmos com o mesmo orçamento | Tabela algoritmo × variante aos 1 M passos (`original_return` e quedas), curvas no original com o valor aos 300 mil passos marcado (eficiência de amostras), passos/s de cada algoritmo; leitura de H1 | novo | `results/algos/1m/`, `results/algos/300k/`, `results/algos/speed.csv` | B | 1:15 |
 | 9 | Resultados III: o efeito de cada alteração depende do algoritmo? | Retenção por algoritmo e variante (barras agrupadas), Welch contra o SAC, leitura de H2 e H3; uma linha sobre a avaliação cruzada e outra sobre a extensão, que só existem para o SAC | novo; resumo do 10 e do 11 | `results/algos/1m/`, `results/cross/`, `results/extension/` | B | 1:00 |
@@ -75,7 +75,7 @@ A soma dá 9:05. Sobram cerca de 55 s para passagens e para deixar correr os GIF
 - Atualizar o `perguntas-respostas.md`. Retirar a resposta "Não comparámos algoritmos" e preparar respostas para:
   - porquê estes três e não o DQN, e se o SAC e o TD3 contam como famílias diferentes;
   - porque não afinámos o TD3 nem o PPO;
-  - porquê 3 seeds no TD3 e no PPO e 5 no SAC, e como isso afeta os testes;
+  - porquê 5 seeds, e como isso afeta os testes;
   - o que mostra a comparação aos 300 mil passos que a de 1 M não mostra;
   - porque fica o PPO atrás (eficiência de amostras contra tempo de relógio);
   - porquê a mesma rede nos três;
